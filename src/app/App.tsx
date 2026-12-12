@@ -1,4 +1,40 @@
-import {useState} from 'react';import {Activity,Baby,BriefcaseMedical,ChartNoAxesCombined,ClipboardList,FileSpreadsheet,HeartPulse,LayoutDashboard,Menu,Package,ShieldCheck,Users,X,LogOut} from 'lucide-react';import {AuthProvider,useAuth} from '../auth/AuthProvider';import {Login} from '../auth/Login';import {modules} from '../config/modules';import {DashboardHome} from '../modules/dashboard/DashboardHome';
+import {useState} from 'react';
+import {Activity,Baby,BriefcaseMedical,ChartNoAxesCombined,ClipboardList,FileSpreadsheet,HeartPulse,LayoutDashboard,Menu,Package,ShieldCheck,Users,X,LogOut} from 'lucide-react';
+import {AuthProvider,useAuth} from '../auth/AuthProvider';
+import {Login} from '../auth/Login';
+import {modules} from '../config/modules';
+import {DashboardHome} from '../modules/dashboard/DashboardHome';
+import {UserManagement} from '../admin/UserManagement';
+
 const icons:Record<string,any>={UWIN:Baby,'HMIS vs MaNTrA':ChartNoAxesCombined,'Ayushman Bharat':HeartPulse,DVDMS:Package,ABHA:ShieldCheck,'Arogya Mela':Activity,'Maternal & Child Health':BriefcaseMedical,Immunization:ClipboardList,'User Management':Users,Reports:FileSpreadsheet};
-function Portal(){const {user,loading,logout}=useAuth();const [active,setActive]=useState('Dashboard');const [open,setOpen]=useState(false);if(loading)return <div className="loading">Loading portal…</div>;if(!user)return <Login/>;const go=(s:string)=>{setActive(s);setOpen(false)};return <div className="shell"><aside className={open?'sidebar open':'sidebar'}><div className="brand"><HeartPulse/><span><b>MyDashboard</b><small>Health Dashboard</small></span><button className="close" onClick={()=>setOpen(false)}><X/></button></div><p className="side-label">WORKSPACE</p><button className={active==='Dashboard'?'nav active':'nav'} onClick={()=>go('Dashboard')}><LayoutDashboard/>Dashboard</button><p className="side-label">HEALTH PROGRAMMES</p><nav>{modules.map(m=>{const Icon=icons[m.label]||ClipboardList;return <button key={m.label} className={active===m.label?'nav active':'nav'} onClick={()=>go(m.label)}><Icon/>{m.label}</button>})}</nav><div className="user"><b>{user.username}</b><small>{user.role}</small><button className="nav" onClick={()=>void logout()}><LogOut/>Sign out</button></div></aside>{open&&<button className="backdrop" onClick={()=>setOpen(false)}/>}<main><header><button className="menu" onClick={()=>setOpen(true)}><Menu/></button><span>MyDashboard / <b>{active}</b></span><small>● Portal workspace</small></header><section className="content">{active==='Dashboard'?<DashboardHome navigate={go}/>:<><div className="heading"><div><p className="eyebrow">PROGRAMME MODULE</p><h1>{active}</h1><p className="muted">{modules.find(m=>m.label===active)?.description}</p></div></div><section className="notice placeholder"><h2>{active} workspace</h2><p>This module is ready for your programme-specific CSV/Excel data, KPIs, charts, filters and facility-wise reports. No live statistics are configured yet.</p></section></>}</section><footer>MyDashboard · Starter foundation</footer></main></div>}
-export default function App(){return <AuthProvider><Portal/></AuthProvider>}
+
+function Portal(){
+  const {user,loading,logout}=useAuth();
+  const [active,setActive]=useState('Dashboard');
+  const [open,setOpen]=useState(false);
+  if(loading)return <div className="loading">Loading portal…</div>;
+  if(!user)return <Login/>;
+  const go=(s:string)=>{setActive(s);setOpen(false);};
+  const canManage=['Super Admin','District Admin','Block Admin'].includes(user.role);
+  const visibleModules=modules.filter(m=>m.label!=='User Management'||canManage);
+
+  return <div className="shell">
+    <aside className={open?'sidebar open':'sidebar'}>
+      <div className="brand"><HeartPulse/><span><b>MyDashboard</b><small>Health Dashboard</small></span><button className="close" onClick={()=>setOpen(false)}><X/></button></div>
+      <p className="side-label">WORKSPACE</p>
+      <button className={active==='Dashboard'?'nav active':'nav'} onClick={()=>go('Dashboard')}><LayoutDashboard/>Dashboard</button>
+      <p className="side-label">HEALTH PROGRAMMES</p>
+      <nav>{visibleModules.map(m=>{const Icon=icons[m.label]||ClipboardList;return <button key={m.label} className={active===m.label?'nav active':'nav'} onClick={()=>go(m.label)}><Icon/>{m.label}</button>;})}</nav>
+      <div className="user"><b>{user.username}</b><small>{user.role}{user.block?` · ${user.block}`:''}</small><button className="nav" onClick={()=>void logout()}><LogOut/>Sign out</button></div>
+    </aside>
+    {open&&<button className="backdrop" onClick={()=>setOpen(false)}/>}
+    <main><header><button className="menu" onClick={()=>setOpen(true)}><Menu/></button><span>MyDashboard / <b>{active}</b></span><small>● Portal workspace</small></header>
+      <section className="content">
+        {active==='Dashboard'?<DashboardHome navigate={go}/>:
+         active==='User Management'?<UserManagement/>:
+         <><div className="heading"><div><p className="eyebrow">PROGRAMME MODULE</p><h1>{active}</h1><p className="muted">{modules.find(m=>m.label===active)?.description}</p></div></div><section className="notice placeholder"><h2>{active} workspace</h2><p>This module is ready for your programme-specific CSV/Excel data, KPIs, charts, filters and facility-wise reports. No live statistics are configured yet.</p></section></>}
+      </section><footer>MyDashboard · Starter foundation</footer>
+    </main>
+  </div>;
+}
+export default function App(){return <AuthProvider><Portal/></AuthProvider>;}
