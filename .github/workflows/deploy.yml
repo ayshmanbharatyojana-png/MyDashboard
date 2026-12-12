@@ -16,10 +16,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          # No package-lock.json exists yet, so npm cache must be disabled.
-          # Add a committed package-lock.json later and then re-enable cache.
-          package-manager-cache: false
+          node-version: 24
 
       - name: Install dependencies
         run: npm install
