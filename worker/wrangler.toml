@@ -1,11 +1,10 @@
-name = "ayodhya-health-api"
+name = "mydashboard-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
-database_name = "ayodhya-health-db"
+database_name = "mydashboard-db"
 database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 migrations_dir = "../database/migrations"
 [vars]
 APP_ORIGIN = "http://localhost:5173"
-
