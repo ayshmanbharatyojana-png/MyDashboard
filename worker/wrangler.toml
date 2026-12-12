@@ -1,10 +1,12 @@
 name = "mydashboard-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "mydashboard-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "e1bb3121-6134-4914-b730-e708f27ead9f"
 migrations_dir = "../database/migrations"
+
 [vars]
 APP_ORIGIN = "http://localhost:5173"
