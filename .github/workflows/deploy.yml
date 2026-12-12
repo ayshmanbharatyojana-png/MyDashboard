@@ -1,17 +1,28 @@
 name: Build MyDashboard
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-      - run: npm install
-      - run: npm run build
+          # No package-lock.json exists yet, so npm cache must be disabled.
+          # Add a committed package-lock.json later and then re-enable cache.
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build portal
+        run: npm run build
