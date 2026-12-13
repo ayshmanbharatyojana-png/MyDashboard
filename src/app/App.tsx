@@ -9,6 +9,7 @@ import {DataManagement} from '../admin/DataManagement';
 import {UwinDashboard} from '../modules/uwin/UwinDashboard';
 import {DvdmsDashboard} from '../modules/dvdms/DvdmsDashboard';
 import '../modules/uwin/uwin-dashboard.css';
+import {AbhaDashboard} from '../modules/abha/AbhaDashboard';
 
 const icons:Record<string,any>={UWIN:Baby,'HMIS vs MaNTrA':ChartNoAxesCombined,'Ayushman Bharat':HeartPulse,DVDMS:Package,ABHA:ShieldCheck,'Arogya Mela':Activity,'Maternal & Child Health':BriefcaseMedical,Immunization:ClipboardList,'User Management':Users,Reports:FileSpreadsheet};
 
@@ -40,6 +41,7 @@ function Portal(){
          active==='User Management'?<UserManagement/>:
          active==='UWIN'?<UwinDashboard user={user}/>:
          active==='DVDMS'?<DvdmsDashboard/>:
+         active==='ABHA'?<AbhaDashboard/>:
          <><div className="heading"><div><p className="eyebrow">PROGRAMME MODULE</p><h1>{active}</h1><p className="muted">{modules.find(m=>m.label===active)?.description}</p></div></div><section className="notice placeholder"><h2>{active} workspace</h2><p>This module is ready for its programme-specific data, KPIs, charts, filters and facility-wise reports. No live statistics are configured yet.</p></section></>}
       </section><footer>MyDashboard · Starter foundation</footer>
     </main>
