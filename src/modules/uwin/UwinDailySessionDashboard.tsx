@@ -357,8 +357,8 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                     dataKey="held"
                     position="center"
                     fontSize={10}
-                    fill={10}
-                    formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))
+                    fill="#ffffff"
+                    formatter={(value: string) => Number(value) === 0 ? '' : fmt(Number(value))
                     }
                   />
                 </Bar>
@@ -373,8 +373,8 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                     dataKey="notHeld"
                     position="center"
                     fontSize={10}
-                    fill={10}
-                    formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))
+                    fill="#1f22937"
+                    formatter={(value: string) => Number(value) === 0 ? '' : fmt(Number(value))
                     }
                   />
                 </Bar>
