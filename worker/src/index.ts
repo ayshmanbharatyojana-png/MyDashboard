@@ -326,6 +326,18 @@ export default {
         });
       }
 
+      // Secure GitHub Actions CSV import (uses a separate secret).
+         const githubImportResponse = await handleGitHubDataImport(
+               req,
+               env,
+               env.DATA_IMPORT_SECRET,
+               headers
+         );
+
+         if (githubImportResponse) {
+         return githubImportResponse;
+         }
+
       // Reject non-API paths.
       if (!pathname.startsWith("/api/")) {
         return json({
@@ -333,6 +345,7 @@ export default {
           health: "/api/health"
         }, 200, headers);
       }
+
 
       // All admin routes require authentication.
       const actor = await currentUser(req, env);
