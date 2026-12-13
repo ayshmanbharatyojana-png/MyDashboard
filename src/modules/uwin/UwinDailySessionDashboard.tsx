@@ -458,20 +458,60 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   formatter={(value: number, name: string) => [fmt(Number(value)), name]}
                 />
                 <Legend />
-                <Bar dataKey="pwZero" name="PW Zero Sites" stackId="zeroSites" fill="#0f766e">
-                  <LabelList dataKey="pwZero" position="center" fontSize={10} fill="#ffffff"
+                <Bar 
+                  dataKey="pwZero" 
+                  name="PW Zero Sites" 
+                  stackId="zeroSites" 
+                  fill="#0f766e"
+                  radius={[8, 8, 8, 8]}
+                  >                 
+                  <LabelList 
+                    dataKey="pwZero" 
+                    position="center" 
+                    fontSize={10} 
+                    fill="#ffffff"
                     formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))} />
                 </Bar>
-                <Bar dataKey="infantsZero" name="Infants Zero Sites" stackId="zeroSites" fill="#2563eb">
-                  <LabelList dataKey="infantsZero" position="center" fontSize={10} fill="#ffffff"
+                <Bar 
+                  dataKey="infantsZero" 
+                  name="Infants Zero Sites" 
+                  stackId="zeroSites" 
+                  fill="#2563eb"
+                  radius={[8, 8, 8, 8]}
+                  >                  
+                  <LabelList 
+                    dataKey="infantsZero" 
+                    position="center" 
+                    fontSize={10} 
+                    fill="#ffffff"
                     formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))} />
                 </Bar>
-                <Bar dataKey="childrenZero" name="Children Zero Sites" stackId="zeroSites" fill="#d97706">
-                  <LabelList dataKey="childrenZero" position="center" fontSize={10} fill="#ffffff"
+                <Bar 
+                  dataKey="childrenZero" 
+                  name="Children Zero Sites" 
+                  stackId="zeroSites" 
+                  fill="#d97706"
+                  radius={[8, 8, 8, 8]}
+                  >                  
+                  <LabelList 
+                    dataKey="childrenZero" 
+                    position="center" 
+                    fontSize={10} 
+                    fill="#ffffff"
                     formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))} />
                 </Bar>
-                <Bar dataKey="adolescentsZero" name="Adolescents Zero Sites" stackId="zeroSites" fill="#9333ea">
-                  <LabelList dataKey="adolescentsZero" position="center" fontSize={10} fill="#ffffff"
+                <Bar 
+                  dataKey="adolescentsZero" 
+                  name="Adolescents Zero Sites" 
+                  stackId="zeroSites" 
+                  fill="#9333ea"
+                  radius={[8, 8, 8, 8]}
+                  >                  
+                  <LabelList 
+                    dataKey="adolescentsZero" 
+                    position="center" 
+                    fontSize={10} 
+                    fill="#ffffff"
                     formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))} />
                 </Bar>
               </BarChart>
