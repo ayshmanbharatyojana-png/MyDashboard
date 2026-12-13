@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Activity,Baby,BriefcaseMedical,ChartNoAxesCombined,ClipboardList,FileSpreadsheet,HeartPulse,LayoutDashboard,Menu,Package,ShieldCheck,Users,X,LogOut} from 'lucide-react';
+import {Activity,Baby,BriefcaseMedical,ChartNoAxesCombined,ClipboardList,Database,FileSpreadsheet,HeartPulse,LayoutDashboard,Menu,Package,ShieldCheck,Users,X,LogOut} from 'lucide-react';
 import {AuthProvider,useAuth} from '../auth/AuthProvider';
 import {Login} from '../auth/Login';
 import {modules} from '../config/modules';
