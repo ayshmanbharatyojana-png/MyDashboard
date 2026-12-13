@@ -337,6 +337,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   name="Session Held"
                   stackId="sessions"
                   fill="#0f766e"
+                  radius={[8,0,0,8]}
                 >
                   <LabelList
                     dataKey="held"
@@ -350,6 +351,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   name="Session Not Held"
                   stackId="sessions"
                   fill="#f59e0b"
+                  radius={[0, 8, 8, 0]}
                 >
                   <LabelList
                     dataKey="notHeld"
