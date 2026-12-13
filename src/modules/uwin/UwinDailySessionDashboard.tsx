@@ -328,7 +328,9 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   beneficiariesPerSession: Number(item.beneficiariesPerSession.toFixed(1))
                 }))}
                 layout="vertical"
-                barCategoryGap="22%"
+                barSize={16}
+                barGap={2}
+                barCategoryGap="8%"
                 margin={{ top: 12, right: 42, left: 18, bottom: 12 }}
               >
                 <XAxis
