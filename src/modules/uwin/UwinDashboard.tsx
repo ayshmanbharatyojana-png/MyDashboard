@@ -163,6 +163,43 @@ export function UwinDashboard({ user }: { user: User }) {
   if (uwinView === 'daily') {
   return (
     <div className="uwin-dashboard">
+      <div style={{
+  display: 'flex',
+  gap: '10px',
+  marginBottom: '18px',
+  borderBottom: '1px solid #dbe3ec',
+  paddingBottom: '12px'
+}}>
+  <button
+    onClick={() => setUwinView('coverage')}
+    style={{
+      padding: '10px 18px',
+      borderRadius: '8px',
+      border: '1px solid #10243b',
+      background: '#10243b',
+      color: '#fff',
+      fontWeight: 600,
+      cursor: 'pointer'
+    }}
+  >
+    Monthly Coverage
+  </button>
+
+  <button
+    onClick={() => setUwinView('daily')}
+    style={{
+      padding: '10px 18px',
+      borderRadius: '8px',
+      border: '1px solid #cbd5e1',
+      background: '#fff',
+      color: '#10243b',
+      fontWeight: 600,
+      cursor: 'pointer'
+    }}
+  >
+    Daily Session Monitoring
+  </button>
+</div>
       <div className="uwin-view-tabs">
         <button
           className="uwin-view-tab"
