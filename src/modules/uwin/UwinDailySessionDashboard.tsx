@@ -380,10 +380,11 @@ export default function UwinDailySessionDashboard({ user }: Props) {
             </thead>
             <tbody>
               {facilitySummary.map((r, i) => (
-                <tr key={`${r.unit}-${r.facility}-${i}`}>
-                  <td>{r.unit}</td><td>{r.facility}</td>
+                <tr key={`${r.facility}-${i}`}>
+                  <td>{r.facility}</td>
                   <td>{fmt(r.planned)}</td><td>{fmt(r.held)}</td>
-                  <td>{pct(r.held, r.planned)}</td><td>{r.beneficiariesPerSession.toFixed(1)}</td>
+                  <td>{pct(r.held, r.planned)}</td>
+                  <td>{r.beneficiariesPerSession.toFixed(1)}</td>
                   <td>{fmt(r.pw)}</td><td>{fmt(r.infants)}</td><td>{fmt(r.children)}</td>
                   <td>{fmt(r.adolescents)}</td>
                 </tr>
