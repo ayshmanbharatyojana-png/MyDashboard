@@ -6,6 +6,7 @@ on:
     branches:
       - main
     paths:
+      - 'data/*.csv'
       - 'data/**/*.csv'
   workflow_dispatch:
 
@@ -34,15 +35,19 @@ jobs:
           if [ "$EVENT_NAME" = "workflow_dispatch" ] || \
              [ -z "$EVENT_BEFORE" ] || \
              [[ "$EVENT_BEFORE" =~ ^0+$ ]]; then
-            FILES=$(git ls-files 'data/**/*.csv')
+            FILES=$(find data -type f -iname '*.csv' | sort)
           else
-            FILES=$(git diff --name-only "$EVENT_BEFORE" "$EVENT_SHA" -- 'data/**/*.csv')
+            FILES=$(git diff --name-only "$EVENT_BEFORE" "$EVENT_SHA" \
+              | grep -E '^data/.*\.csv$' || true)
           fi
 
           if [ -z "$FILES" ]; then
-            echo "No CSV files to sync."
-            exit 0
+            echo "ERROR: No CSV files selected for upload."
+            exit 1
           fi
+
+          echo "CSV files selected:"
+          printf '%s\n' "$FILES"
 
           while IFS= read -r file; do
             [ -n "$file" ] || continue
@@ -52,7 +57,7 @@ jobs:
             dataset="${filename%.*}"
             dataset=$(echo "$dataset" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9_-]/_/g')
 
-            echo "Uploading: $filename"
+            echo "Uploading: $filename (dataset: $dataset)"
 
             curl --fail-with-body --silent --show-error \
               --request POST \
