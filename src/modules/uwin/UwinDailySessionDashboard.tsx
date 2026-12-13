@@ -359,7 +359,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                     fontSize={10}
                     fill={10}
                     formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))
-                    
+                    }
                   />
                 </Bar>
                 <Bar
@@ -375,7 +375,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                     fontSize={10}
                     fill={10}
                     formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))
-                    
+                    }
                   />
                 </Bar>
               </BarChart>
