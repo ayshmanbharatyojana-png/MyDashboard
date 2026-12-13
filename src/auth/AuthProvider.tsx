@@ -18,7 +18,7 @@ type Auth = {
 const Context = createContext<Auth>({
   user: null, loading: true, refresh: async () => {}, logout: async () => {}
 });
-export const API = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8787';
+export const API = import.meta.env.VITE_API_BASE_URL || 'https://mydashboard-api.ayshmanbharatyojana.workers.dev';
 
 export function AuthProvider({children}:{children:React.ReactNode}) {
   const [user,setUser] = useState<User|null>(null);
