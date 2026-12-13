@@ -320,14 +320,22 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                 margin={{ top: 12, right: 28, left: 18, bottom: 12 }}
               >
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis type="number" allowDecimals={false} />
-                <YAxis
-                  type="category"
-                  dataKey="facility"
-                  width={155}
-                  tick={{ fontSize: 11 }}
-                  interval={0}
+                <XAxis
+                      type="number"
+                      axisLine={{ stroke: '#ffffff' }}
+                      tickLine={{ stroke: '#ffffff' }}
+                      tick={{ fill: '#64748b' }}
                 />
+
+                <YAxis
+                      type="category"
+                      dataKey="facility"
+                      axisLine={{ stroke: '#ffffff' }}
+                      tickLine={{ stroke: '#ffffff' }}
+                      tick={{ fill: '#64748b' }}
+                      width={175}
+                 />
+                
                 <Tooltip
                   formatter={(value: number, name: string) => [fmt(value), name]}
                 />
