@@ -138,15 +138,31 @@ export default function UwinDailySessionDashboard({ user }: Props) {
   const adolescents = total(filtered, vaccinationColumns.adolescents);
 
   const unitSummary = useMemo(() => {
-    const map = new Map<string, { unit: string; planned: number; held: number }>();
+    const map = new Map<
+      string,
+      { unit: string; planned: number; held: number; notHeld: number }
+    >();
+
     filtered.forEach(row => {
       const name = unitName(row);
-      const item = map.get(name) || { unit: name, planned: 0, held: 0 };
+      const item = map.get(name) || {
+        unit: name,
+        planned: 0,
+        held: 0,
+        notHeld: 0
+      };
+
       item.planned += number(row, 'Session Planned');
       item.held += number(row, 'Session Held');
       map.set(name, item);
     });
-    return [...map.values()].sort((a, b) => b.held - a.held);
+
+    return [...map.values()]
+      .map(item => ({
+        ...item,
+        notHeld: Math.max(0, item.planned - item.held)
+      }))
+      .sort((a, b) => b.planned - a.planned);
   }, [filtered]);
 
   const facilitySummary = useMemo(() => {
@@ -314,20 +330,49 @@ export default function UwinDailySessionDashboard({ user }: Props) {
       <div className="uwin-chart-grid">
         <section className="uwin-panel">
           <h2>Unit-wise session performance</h2>
-          <p className="muted">Planned versus held sessions · unit from LGD Block Name</p>
+          <p className="muted">Session Held + Session Not Held · unit from LGD Block Name</p>
           <div className="uwin-chart">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={unitSummary} margin={{ top: 20, right: 12, left: 8, bottom: 35 }}>
+              <BarChart
+                data={unitSummary}
+                margin={{ top: 20, right: 12, left: 8, bottom: 35 }}
+              >
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="unit" interval={0} angle={-25} textAnchor="end" height={65} />
-                <YAxis />
+                <XAxis
+                  dataKey="unit"
+                  interval={0}
+                  angle={-25}
+                  textAnchor="end"
+                  height={65}
+                />
+                <YAxis allowDecimals={false} />
                 <Tooltip formatter={(v: number) => fmt(v)} />
                 <Legend />
-                <Bar dataKey="planned" name="Planned" fill="#94a3b8">
-                  <LabelList dataKey="planned" position="top" />
+                <Bar
+                  dataKey="held"
+                  name="Session Held"
+                  stackId="sessions"
+                  fill="#0f766e"
+                >
+                  <LabelList
+                    dataKey="held"
+                    position="center"
+                    fill="#ffffff"
+                    fontSize={10}
+                  />
                 </Bar>
-                <Bar dataKey="held" name="Held" fill="#0f766e">
-                  <LabelList dataKey="held" position="top" />
+                <Bar
+                  dataKey="notHeld"
+                  name="Session Not Held"
+                  stackId="sessions"
+                  fill="#f59e0b"
+                >
+                  <LabelList
+                    dataKey="notHeld"
+                    position="center"
+                    fill="#1f2937"
+                    fontSize={10}
+                  />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
