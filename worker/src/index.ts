@@ -1,4 +1,4 @@
-import { handleDataManagement } from "./dataManagement";
+import { handleDataManagement, handleGitHubDataImport } from "./dataManagement";
 export interface Env {
   DB: D1Database;
   APP_ORIGIN?: string;
@@ -336,6 +336,18 @@ export default {
 
       // All admin routes require authentication.
       const actor = await currentUser(req, env);
+
+      // Secure GitHub Actions CSV import (uses a separate secret).
+      const githubImportResponse = await handleGitHubDataImport(
+            req,
+            env,
+            env.DATA_IMPORT_SECRET,
+            headers
+            );
+
+      if (githubImportResponse) {
+      return githubImportResponse;
+      }
 
       if (!actor) {
         return json({
