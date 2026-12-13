@@ -303,21 +303,23 @@ export default function UwinDailySessionDashboard({ user }: Props) {
         <section className="uwin-panel uwin-wide">
           <h2>Health Facility-wise session performance</h2>
           <p className="muted">
-            Session Held + Session Not Held · facilities ranked by total planned sessions
+            Session Held + Session Not Held, with Total Beneficiaries per Session shown separately
           </p>
           <div
             className="uwin-chart"
-            style={{ height: `${Math.max(360, facilitySummary.length * 34)}px` }}
+            style={{ height: `${Math.max(360, facilitySummary.length * 46)}px` }}
           >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={facilitySummary.map(item => ({
                   facility: item.facility,
                   held: item.held,
-                  notHeld: Math.max(0, item.planned - item.held)
+                  notHeld: Math.max(0, item.planned - item.held),
+                  beneficiariesPerSession: Number(item.beneficiariesPerSession.toFixed(1))
                 }))}
                 layout="vertical"
-                margin={{ top: 12, right: 28, left: 18, bottom: 12 }}
+                barCategoryGap="22%"
+                margin={{ top: 12, right: 42, left: 18, bottom: 12 }}
               >
                 <XAxis
                       type="number"
@@ -343,7 +345,12 @@ export default function UwinDailySessionDashboard({ user }: Props) {
 
                 
                 <Tooltip
-                  formatter={(value: number, name: string) => [fmt(value), name]}
+                  formatter={(value: number, name: string) => [
+                    name === 'Total Beneficiaries / Session'
+                      ? Number(value).toFixed(1)
+                      : fmt(Number(value)),
+                    name
+                  ]}
                 />
                 <Legend />
                 <Bar
@@ -373,8 +380,24 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                     dataKey="notHeld"
                     position="center"
                     fontSize={10}
-                    fill="#1f22937"
+                    fill="#ffffff"
                     formatter={(value: string) => Number(value) === 0 ? '' : fmt(Number(value))
+                    }
+                  />
+                </Bar>
+                <Bar
+                  dataKey="beneficiariesPerSession"
+                  name="Total Beneficiaries / Session"
+                  fill="#2563eb"
+                  radius={[8, 8, 8, 8]}
+                >
+                  <LabelList
+                    dataKey="beneficiariesPerSession"
+                    position="right"
+                    fontSize={10}
+                    fill="#2563eb"
+                    formatter={(value: number) =>
+                      Number(value) === 0 ? '' : Number(value).toFixed(1)
                     }
                   />
                 </Bar>
