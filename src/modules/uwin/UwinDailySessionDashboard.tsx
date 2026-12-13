@@ -82,7 +82,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
     void load();
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void load();
-    }, 60000);
+    }, 600000);
     return () => window.clearInterval(timer);
   }, [load]);
 
