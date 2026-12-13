@@ -356,8 +356,10 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   <LabelList
                     dataKey="held"
                     position="center"
-                    fill={Number(value) === 0 ? 'transparent' : '#ffffff'}
                     fontSize={10}
+                    fill={10}
+                    formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))
+                    
                   />
                 </Bar>
                 <Bar
@@ -370,8 +372,10 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   <LabelList
                     dataKey="notHeld"
                     position="center"
-                    fill=={Number(value) === 0 ? 'transparent' : '#1f2937'}
                     fontSize={10}
+                    fill={10}
+                    formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))
+                    
                   />
                 </Bar>
               </BarChart>
