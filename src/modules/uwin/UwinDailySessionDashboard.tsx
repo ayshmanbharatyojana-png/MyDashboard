@@ -326,15 +326,22 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                       tickLine={{ stroke: '#ffffff' }}
                       tick={{ fill: '#64748b' }}
                 />
-
+                
                 <YAxis
                       type="category"
                       dataKey="facility"
+                      interval={0}
+                      orientation="left"
                       axisLine={{ stroke: '#ffffff' }}
                       tickLine={{ stroke: '#ffffff' }}
-                      tick={{ fill: '#64748b' }}
-                      width={175}
-                 />
+                      tick={{
+                         fill: '#64748b',
+                         fontSize: 12
+                      }}
+                      width={195}
+                      tickMargin={8}
+                />
+
                 
                 <Tooltip
                   formatter={(value: number, name: string) => [fmt(value), name]}
