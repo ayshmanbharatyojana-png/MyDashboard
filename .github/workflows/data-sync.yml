@@ -32,14 +32,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] || \
-             [ -z "$EVENT_BEFORE" ] || \
-             [[ "$EVENT_BEFORE" =~ ^0+$ ]]; then
-            FILES=$(find data -type f -iname '*.csv' | sort)
-          else
-            FILES=$(git diff --name-only "$EVENT_BEFORE" "$EVENT_SHA" \
-              | grep -E '^data/.*\.csv$' || true)
-          fi
+          FILES=$(find data -type f -iname '*.csv' | sort)
 
           if [ -z "$FILES" ]; then
             echo "ERROR: No CSV files selected for upload."
