@@ -334,9 +334,6 @@ export default {
         }, 200, headers);
       }
 
-      // All admin routes require authentication.
-      const actor = await currentUser(req, env);
-
       // Secure GitHub Actions CSV import (uses a separate secret).
       const githubImportResponse = await handleGitHubDataImport(
             req,
@@ -348,6 +345,11 @@ export default {
       if (githubImportResponse) {
       return githubImportResponse;
       }
+
+      // All admin routes require authentication.
+      const actor = await currentUser(req, env);
+
+      
 
       if (!actor) {
         return json({
