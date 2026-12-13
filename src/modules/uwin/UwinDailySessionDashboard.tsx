@@ -299,7 +299,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
           note="Total planned sessions" icon={Activity} />
         <Kpi label="Sessions held" value={fmt(held)}
           note={`${pct(held, planned)} of planned`} icon={Activity} />
-        <Kpi label="Sites not fully held" value={fmt(notFullyHeld)}
+        <Kpi label="Sites not held" value={fmt(notFullyHeld)}
           note="Planned exceeds held" icon={CalendarDays} />
         <Kpi label="Pregnant women vaccinated" value={fmt(pw)}
           note="Number of Pregnant Women vaccinated" icon={Users} />
@@ -370,7 +370,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
       
 
       <section className="uwin-panel uwin-table-panel">
-        <h2>Sessions Not Held / Partially Held</h2>
+        <h2>Sessions Not Held</h2>
         <p className="muted">
           {fmt(filtered.filter(r => number(r, 'Session Planned') > number(r, 'Session Held')).length)}
           {' '}session sites where planned sessions exceed held sessions
