@@ -36,7 +36,7 @@ const vaccinationColumns = {
 function Kpi({
   label, value, note, icon: Icon
 }: {
-  label: string; value: string; note: string; icon: any
+  label: string; value: string; note?: string; icon: any
 }) {
   return (
     <article className="uwin-kpi">
