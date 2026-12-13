@@ -232,6 +232,60 @@ export function DataManagement() {
     }
   }
 
+
+  async function renameDataset(oldKey: string) {
+    const newKey = newDatasetKey.trim();
+
+    if (!/^[a-zA-Z0-9_-]{2,80}$/.test(newKey)) {
+      setError('New dataset name must use 2-80 letters, numbers, underscores or hyphens.');
+      return;
+    }
+
+    if (oldKey === newKey) {
+      setError('The new name is the same as the current name.');
+      return;
+    }
+
+    if (!window.confirm(
+      `Rename ${oldKey} to ${newKey}? All records and import history will be preserved.`
+    )) {
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    setMessage('');
+
+    try {
+      const result = await fetch(
+        `${API}/api/data/datasets/${encodeURIComponent(oldKey)}/rename`,
+        {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ newDatasetKey: newKey })
+        }
+      );
+
+      const data = await result.json();
+
+      if (!result.ok) {
+        throw new Error(data.error || 'Dataset rename failed.');
+      }
+
+      setMessage(`Dataset successfully renamed from ${oldKey} to ${newKey}.`);
+      setRenamingKey('');
+      setNewDatasetKey('');
+      await loadData();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Dataset rename failed.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="data-management">
       <div className="heading">
@@ -375,20 +429,72 @@ export function DataManagement() {
                 <th>Source file</th>
                 <th>Records</th>
                 <th>Last updated</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {datasets.map(item => (
                 <tr key={item.dataset_key}>
-                  <td>{item.dataset_key}</td>
+                  <td>
+                    {renamingKey === item.dataset_key ? (
+                      <input
+                        aria-label={`New name for ${item.dataset_key}`}
+                        value={newDatasetKey}
+                        onChange={e => setNewDatasetKey(e.target.value)}
+                        maxLength={80}
+                        autoFocus
+                      />
+                    ) : (
+                      item.dataset_key
+                    )}
+                  </td>
                   <td>{item.filename}</td>
                   <td>{item.row_count}</td>
                   <td>{item.created_at}</td>
+                  <td>
+                    {renamingKey === item.dataset_key ? (
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <button
+                          className="primary-button"
+                          onClick={() => void renameDataset(item.dataset_key)}
+                          disabled={loading}
+                        >
+                          {loading ? 'Saving…' : 'Save'}
+                        </button>
+                        <button
+                          className="secondary-button"
+                          onClick={() => {
+                            setRenamingKey('');
+                            setNewDatasetKey('');
+                            setError('');
+                          }}
+                          disabled={loading}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        className="secondary-button"
+                        onClick={() => {
+                          setRenamingKey(item.dataset_key);
+                          setNewDatasetKey(item.dataset_key);
+                          setError('');
+                          setMessage('');
+                        }}
+                        disabled={loading || Boolean(renamingKey)}
+                        title="Rename dataset"
+                      >
+                        <Pencil size={15} />
+                        Rename
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
               {!datasets.length && (
                 <tr>
-                  <td colSpan={4}>No datasets imported yet.</td>
+                  <td colSpan={5}>No datasets imported yet.</td>
                 </tr>
               )}
             </tbody>
