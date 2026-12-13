@@ -42,7 +42,7 @@ function Kpi({
     <article className="uwin-kpi">
       <div className="uwin-kpi-top"><span>{label}</span><Icon size={19} /></div>
       <strong>{value}</strong>
-      <small>{note}</small>
+      {note && <small>{note}</small>}
     </article>
   );
 }
