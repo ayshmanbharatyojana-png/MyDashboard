@@ -26,12 +26,7 @@ const response = (
   });
 
 const canImport = (role: string) =>
-  [
-    "Super Admin",
-    "District Admin",
-    "Block Admin",
-    "Unit Admin"
-  ].includes(role);
+  ["Super Admin", "District Admin"].includes(role);
 
 const validDatasetKey = (value: string) =>
   /^[a-zA-Z0-9_-]{2,80}$/.test(value);
