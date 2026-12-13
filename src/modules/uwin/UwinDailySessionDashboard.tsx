@@ -312,7 +312,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
             className="uwin-chart"
             style={{
               width: '100%',
-              height: `${Math.max(360, facilitySummary.length * 44)}px`
+              height: `${Math.max(440, facilitySummary.length * 48)}px`
             }}
           >
             <ResponsiveContainer width="100%" height="100%">
@@ -324,10 +324,10 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   beneficiariesPerSession: Number(item.beneficiariesPerSession.toFixed(1))
                 }))}
                 layout="vertical"
-                barSize={12}
+                barSize={15}
                 barGap={2}
-                barCategoryGap="8%"
-                margin={{ top: 8, right: 28, left: 4, bottom: 8 }}
+                barCategoryGap="16%"
+                margin={{ top: 12, right: 34, left: 2, bottom: 14 }}
               >
                 <XAxis
                       type="number"
@@ -345,9 +345,9 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                       tickLine={{ stroke: '#ffffff' }}
                       tick={{
                          fill: '#64748b',
-                         fontSize: 10
+                         fontSize: 11
                       }}
-                      width={140}
+                      width={128}
                       tickMargin={8}
                 />
 
@@ -414,7 +414,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                     );
                   }}
                 />
-                <Legend wrapperStyle={{ fontSize: 11, width: "100%" }} />
+                <Legend wrapperStyle={{ fontSize: 11, width: "100%", paddingTop: 8 }} />
                 <Bar
                   dataKey="held"
                   name="Session Held"
@@ -425,7 +425,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   <LabelList
                     dataKey="held"
                     position="center"
-                    fontSize={10}
+                    fontSize={11}
                     fill="#ffffff"
                     formatter={(value: string) => Number(value) === 0 ? '' : fmt(Number(value))
                     }
@@ -441,7 +441,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   <LabelList
                     dataKey="notHeld"
                     position="center"
-                    fontSize={10}
+                    fontSize={11}
                     fill="#ffffff"
                     formatter={(value: string) => Number(value) === 0 ? '' : fmt(Number(value))
                     }
@@ -456,7 +456,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   <LabelList
                     dataKey="beneficiariesPerSession"
                     position="right"
-                    fontSize={10}
+                    fontSize={11}
                     fill="#2563eb"
                     formatter={(value: number) =>
                       Number(value) === 0 ? '' : Number(value).toFixed(1)
@@ -478,7 +478,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
             className="uwin-chart"
             style={{
               width: '100%',
-              height: `${Math.max(360, facilitySummary.length * 44)}px`
+              height: `${Math.max(440, facilitySummary.length * 48)}px`
             }}
           >
             <ResponsiveContainer width="100%" height="100%">
@@ -493,10 +493,10 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                     adolescentsZero: item.adolescents
                   }))}
                 layout="vertical"
-                barSize={12}
+                barSize={15}
                 barGap={2}
-                barCategoryGap="8%"
-                margin={{ top: 8, right: 28, left: 4, bottom: 8 }}
+                barCategoryGap="16%"
+                margin={{ top: 12, right: 34, left: 2, bottom: 14 }}
               >
                 <XAxis
                   type="number"
@@ -511,8 +511,8 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   interval={0}
                   axisLine={{ stroke: '#ffffff' }}
                   tickLine={{ stroke: '#ffffff' }}
-                  tick={{ fill: '#64748b', fontSize: 10 }}
-                  width={140}
+                  tick={{ fill: '#64748b', fontSize: 11 }}
+                  width={128}
                   tickMargin={8}
                 />
                 <Tooltip
@@ -592,7 +592,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                     );
                   }}
                 />
-                <Legend wrapperStyle={{ fontSize: 11, width: "100%" }} />
+                <Legend wrapperStyle={{ fontSize: 11, width: "100%", paddingTop: 8 }} />
                 <Bar 
                   dataKey="pwZero" 
                   name="PW Zero Sites" 
@@ -603,7 +603,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   <LabelList 
                     dataKey="pwZero" 
                     position="center" 
-                    fontSize={10} 
+                    fontSize={11} 
                     fill="#ffffff"
                     formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))} />
                 </Bar>
@@ -617,7 +617,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   <LabelList 
                     dataKey="infantsZero" 
                     position="center" 
-                    fontSize={10} 
+                    fontSize={11} 
                     fill="#ffffff"
                     formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))} />
                 </Bar>
@@ -631,7 +631,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   <LabelList 
                     dataKey="childrenZero" 
                     position="center" 
-                    fontSize={10} 
+                    fontSize={11} 
                     fill="#ffffff"
                     formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))} />
                 </Bar>
@@ -645,7 +645,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   <LabelList 
                     dataKey="adolescentsZero" 
                     position="center" 
-                    fontSize={10} 
+                    fontSize={11} 
                     fill="#ffffff"
                     formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))} />
                 </Bar>
