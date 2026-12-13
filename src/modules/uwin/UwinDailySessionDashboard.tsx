@@ -153,6 +153,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
     const map = new Map<string, {
       unit: string; facility: string; planned: number; held: number;
       pw: number; infants: number; children: number; adolescents: number;
+      beneficiaries: number; beneficiariesPerSession: number;
     }>();
 
     filtered.forEach(row => {
@@ -160,7 +161,8 @@ export default function UwinDailySessionDashboard({ user }: Props) {
       const key = `${unitName(row)}|${name}`;
       const item = map.get(key) || {
         unit: unitName(row), facility: name, planned: 0, held: 0,
-        pw: 0, infants: 0, children: 0, adolescents: 0
+        pw: 0, infants: 0, children: 0, adolescents: 0,
+        beneficiaries: 0, beneficiariesPerSession: 0
       };
       item.planned += number(row, 'Session Planned');
       item.held += number(row, 'Session Held');
@@ -168,10 +170,17 @@ export default function UwinDailySessionDashboard({ user }: Props) {
       item.infants += number(row, vaccinationColumns.infants);
       item.children += number(row, vaccinationColumns.children);
       item.adolescents += number(row, vaccinationColumns.adolescents);
+      item.beneficiaries += number(row, vaccinationColumns.pw) +
+        number(row, vaccinationColumns.infants) +
+        number(row, vaccinationColumns.children) +
+        number(row, vaccinationColumns.adolescents);
       map.set(key, item);
     });
 
-    return [...map.values()].sort((a, b) => b.held - a.held);
+    return [...map.values()].map(item => ({
+      ...item,
+      beneficiariesPerSession: item.held > 0 ? item.beneficiaries / item.held : 0
+    })).sort((a, b) => b.beneficiariesPerSession - a.beneficiariesPerSession);
   }, [filtered]);
 
   const exportCsv = () => {
@@ -286,10 +295,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
       </div>
 
       <div className="uwin-kpis">
-        <Kpi label="Report records" value={fmt(filtered.length)}
-          note={`${fmt(filtered.filter(r => text(r, 'Type') === 'Session Site').length)} session sites · ${fmt(filtered.filter(r => text(r, 'Type') === 'Delivery Point').length)} delivery points`}
-          icon={CalendarDays} />
-        <Kpi label="Sessions planned" value={fmt(planned)}
+<Kpi label="Sessions planned" value={fmt(planned)}
           note="Total planned sessions" icon={Activity} />
         <Kpi label="Sessions held" value={fmt(held)}
           note={`${pct(held, planned)} of planned`} icon={Activity} />
@@ -328,37 +334,18 @@ export default function UwinDailySessionDashboard({ user }: Props) {
           </div>
         </section>
 
-        <section className="uwin-panel">
-          <h2>Facility-wise session performance</h2>
-          <p className="muted">Facilities ranked by sessions held</p>
-          <div className="uwin-chart">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={facilitySummary.slice(0, 20)}
-                margin={{ top: 20, right: 12, left: 8, bottom: 65 }}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="facility" interval={0} angle={-35}
-                  textAnchor="end" height={75} tick={{ fontSize: 10 }} />
-                <YAxis />
-                <Tooltip formatter={(v: number) => fmt(v)} />
-                <Legend />
-                <Bar dataKey="held" name="Held" fill="#2563eb">
-                  <LabelList dataKey="held" position="top" />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
+        
       </div>
 
       <section className="uwin-panel uwin-table-panel">
         <h2>Facility-wise daily report</h2>
-        <p className="muted">{fmt(facilitySummary.length)} facilities · sorted by sessions held</p>
+        <p className="muted">{fmt(facilitySummary.length)} facilities · sorted by total beneficiaries per session (highest first)</p>
         <div className="uwin-table-wrap">
           <table className="uwin-table">
             <thead>
               <tr>
                 <th>Unit</th><th>Health Facility</th><th>Planned</th>
-                <th>Held</th><th>Held %</th><th>PW</th><th>Infants</th>
+                <th>Held</th><th>Held %</th><th>Total Beneficiary / Session</th><th>PW</th><th>Infants</th>
                 <th>Children</th><th>Adolescents</th>
               </tr>
             </thead>
@@ -367,56 +354,58 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                 <tr key={`${r.unit}-${r.facility}-${i}`}>
                   <td>{r.unit}</td><td>{r.facility}</td>
                   <td>{fmt(r.planned)}</td><td>{fmt(r.held)}</td>
-                  <td>{pct(r.held, r.planned)}</td><td>{fmt(r.pw)}</td>
-                  <td>{fmt(r.infants)}</td><td>{fmt(r.children)}</td>
+                  <td>{pct(r.held, r.planned)}</td><td>{r.beneficiariesPerSession.toFixed(1)}</td>
+                  <td>{fmt(r.pw)}</td><td>{fmt(r.infants)}</td><td>{fmt(r.children)}</td>
                   <td>{fmt(r.adolescents)}</td>
                 </tr>
               ))}
               {!facilitySummary.length && (
-                <tr><td colSpan={9}>No records match the selected filters.</td></tr>
+                <tr><td colSpan={10}>No records match the selected filters.</td></tr>
               )}
             </tbody>
           </table>
         </div>
       </section>
 
+      
+
       <section className="uwin-panel uwin-table-panel">
-        <h2>Session site-wise detail</h2>
-        <p className="muted">{fmt(filtered.length)} report rows · source columns retained</p>
+        <h2>Sessions Not Held / Partially Held</h2>
+        <p className="muted">
+          {fmt(filtered.filter(r => number(r, 'Session Planned') > number(r, 'Session Held')).length)}
+          {' '}session sites where planned sessions exceed held sessions
+        </p>
         <div className="uwin-table-wrap">
           <table className="uwin-table">
-            <thead>
-              <tr>
-                <th>Unit</th><th>Sub District</th><th>Health Facility</th>
-                <th>Sub Centre</th><th>Session Site</th><th>Type</th>
-                <th>Planned</th><th>Held</th><th>PW</th><th>Infants</th>
-                <th>Children</th><th>Adolescents</th>
-              </tr>
-            </thead>
+            <thead><tr>
+              <th>Unit</th><th>Health Facility</th><th>Sub Centre</th>
+              <th>Session Site</th><th>Type</th><th>Planned</th>
+              <th>Held</th><th>Not Held</th>
+            </tr></thead>
             <tbody>
-              {filtered.map((r, i) => (
-                <tr key={`${unitName(r)}-${text(r, 'Health Facility Name')}-${text(r, 'Session Site Name')}-${i}`}>
-                  <td>{unitName(r)}</td>
-                  <td>{text(r, 'Sub District name')}</td>
-                  <td>{text(r, 'Health Facility Name')}</td>
-                  <td>{text(r, 'Sub Center Name')}</td>
-                  <td>{text(r, 'Session Site Name')}</td>
-                  <td>{text(r, 'Type')}</td>
-                  <td>{fmt(number(r, 'Session Planned'))}</td>
-                  <td>{fmt(number(r, 'Session Held'))}</td>
-                  <td>{fmt(number(r, vaccinationColumns.pw))}</td>
-                  <td>{fmt(number(r, vaccinationColumns.infants))}</td>
-                  <td>{fmt(number(r, vaccinationColumns.children))}</td>
-                  <td>{fmt(number(r, vaccinationColumns.adolescents))}</td>
-                </tr>
-              ))}
-              {!filtered.length && (
-                <tr><td colSpan={12}>No records match the selected filters.</td></tr>
+              {filtered
+                .filter(r => number(r, 'Session Planned') > number(r, 'Session Held'))
+                .sort((a, b) =>
+                  (number(b, 'Session Planned') - number(b, 'Session Held')) -
+                  (number(a, 'Session Planned') - number(a, 'Session Held'))
+                )
+                .map((r, i) => (
+                  <tr key={`not-held-${unitName(r)}-${text(r, 'Session Site Name')}-${i}`}>
+                    <td>{unitName(r)}</td><td>{text(r, 'Health Facility Name')}</td>
+                    <td>{text(r, 'Sub Center Name')}</td><td>{text(r, 'Session Site Name')}</td>
+                    <td>{text(r, 'Type')}</td><td>{fmt(number(r, 'Session Planned'))}</td>
+                    <td>{fmt(number(r, 'Session Held'))}</td>
+                    <td>{fmt(number(r, 'Session Planned') - number(r, 'Session Held'))}</td>
+                  </tr>
+                ))}
+              {!filtered.some(r => number(r, 'Session Planned') > number(r, 'Session Held')) && (
+                <tr><td colSpan={8}>All planned sessions have been held for the selected filters.</td></tr>
               )}
             </tbody>
           </table>
         </div>
       </section>
+
     </div>
   );
 }
