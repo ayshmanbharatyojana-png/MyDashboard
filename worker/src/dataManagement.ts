@@ -385,3 +385,216 @@ export async function handleDataManagement(
 
   return null;
 }
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+
+    if (quoted) {
+      if (char === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        cell += char;
+      }
+    } else if (char === '"' && cell.length === 0) {
+      quoted = true;
+    } else if (char === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (char === "\n" || char === "\r") {
+      if (char === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell);
+      if (row.some(value => value.trim() !== "")) rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += char;
+    }
+  }
+
+  if (quoted) throw new Error("CSV contains an unclosed quoted field.");
+
+  row.push(cell);
+  if (row.some(value => value.trim() !== "")) rows.push(row);
+
+  return rows;
+}
+
+export async function handleGitHubDataImport(
+  req: Request,
+  env: DataManagementEnv,
+  secret: string | undefined,
+  headers: HeadersInit = {}
+): Promise<Response | null> {
+  if (
+    new URL(req.url).pathname !== "/api/data/github-import" ||
+    req.method !== "POST"
+  ) return null;
+
+  if (
+    !secret ||
+    req.headers.get("X-Data-Import-Secret") !== secret
+  ) {
+    return response({ error: "Not authorised" }, 401, headers);
+  }
+
+  const datasetKey = (req.headers.get("X-Dataset-Key") || "").trim();
+  const filename = (req.headers.get("X-Filename") || "").trim();
+  const mode = req.headers.get("X-Import-Mode") || "replace";
+
+  if (!validDatasetKey(datasetKey)) {
+    return response({ error: "Invalid dataset key" }, 400, headers);
+  }
+
+  if (!filename || filename.length > 200) {
+    return response({ error: "Invalid filename" }, 400, headers);
+  }
+
+  if (!["replace", "append"].includes(mode)) {
+    return response({ error: "Invalid import mode" }, 400, headers);
+  }
+
+  const raw = await req.text();
+
+  if (!raw || new TextEncoder().encode(raw).length > 4_000_000) {
+    return response({ error: "CSV is empty or exceeds 4 MB" }, 413, headers);
+  }
+
+  try {
+    const matrix = parseCsv(raw.replace(/^\uFEFF/, ""));
+
+    if (matrix.length < 2) {
+      return response({ error: "CSV must contain headers and data rows" }, 400, headers);
+    }
+
+    const headersList = matrix[0].map(value => value.trim());
+
+    if (
+      headersList.length === 0 ||
+      headersList.length > 200 ||
+      headersList.some(value => !value || value.length > 200) ||
+      new Set(headersList).size !== headersList.length
+    ) {
+      return response({ error: "Invalid or duplicate CSV headers" }, 400, headers);
+    }
+
+    const rows = matrix.slice(1);
+
+    if (rows.length > 2000) {
+      return response({ error: "Maximum 2,000 rows per import" }, 413, headers);
+    }
+
+    if (rows.some(row => row.length !== headersList.length)) {
+      return response({ error: "CSV rows must have the same number of columns" }, 400, headers);
+    }
+
+    const previous = await env.DB.prepare(`
+      SELECT id, headers_json, row_count
+      FROM data_versions
+      WHERE dataset_key = ? AND is_current = 1
+      LIMIT 1
+    `).bind(datasetKey).first<any>();
+
+    if (
+      mode === "append" &&
+      previous &&
+      previous.headers_json !== JSON.stringify(headersList)
+    ) {
+      return response({ error: "Append requires the same column headings" }, 400, headers);
+    }
+
+    const versionId = crypto.randomUUID();
+    const previousCount = mode === "append"
+      ? Number(previous?.row_count || 0)
+      : 0;
+
+    await env.DB.prepare(`
+      INSERT INTO data_versions (
+        id, dataset_key, source, filename, import_mode,
+        status, headers_json, row_count,
+        created_by, created_by_username, is_current
+      )
+      VALUES (?, ?, 'github', ?, ?, 'complete', ?, ?, NULL, 'GitHub Actions', 0)
+    `).bind(
+      versionId,
+      datasetKey,
+      filename,
+      mode,
+      JSON.stringify(headersList),
+      previousCount + rows.length
+    ).run();
+
+    try {
+      if (mode === "append" && previous) {
+        await env.DB.prepare(`
+          INSERT INTO data_rows (version_id, row_index, row_json)
+          SELECT ?, row_index, row_json
+          FROM data_rows
+          WHERE version_id = ?
+        `).bind(versionId, previous.id).run();
+      }
+
+      for (let start = 0; start < rows.length; start += 80) {
+        const statements = rows.slice(start, start + 80).map((values, index) => {
+          const item: Record<string, string> = {};
+          headersList.forEach((heading, column) => {
+            item[heading] = values[column];
+          });
+
+          return env.DB.prepare(`
+            INSERT INTO data_rows (version_id, row_index, row_json)
+            VALUES (?, ?, ?)
+          `).bind(
+            versionId,
+            previousCount + start + index + 1,
+            JSON.stringify(item)
+          );
+        });
+
+        await env.DB.batch(statements);
+      }
+
+      await env.DB.batch([
+        env.DB.prepare(`
+          UPDATE data_versions SET is_current = 0
+          WHERE dataset_key = ?
+        `).bind(datasetKey),
+        env.DB.prepare(`
+          UPDATE data_versions SET is_current = 1
+          WHERE id = ?
+        `).bind(versionId)
+      ]);
+    } catch (error) {
+      await env.DB.prepare(
+        "DELETE FROM data_rows WHERE version_id = ?"
+      ).bind(versionId).run().catch(() => {});
+
+      await env.DB.prepare(
+        "DELETE FROM data_versions WHERE id = ?"
+      ).bind(versionId).run().catch(() => {});
+
+      throw error;
+    }
+
+    return response({
+      ok: true,
+      datasetKey,
+      filename,
+      mode,
+      importedRows: rows.length,
+      totalRows: previousCount + rows.length,
+      versionId
+    }, 201, headers);
+
+  } catch (error) {
+    console.error("GitHub CSV import failed:", error);
+    return response({ error: "GitHub CSV import failed" }, 500, headers);
+  }
+}
