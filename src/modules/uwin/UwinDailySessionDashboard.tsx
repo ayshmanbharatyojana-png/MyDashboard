@@ -293,20 +293,13 @@ export default function UwinDailySessionDashboard({ user }: Props) {
       </div>
 
       <div className="uwin-kpis">
-<Kpi label="Sessions planned" value={fmt(planned)}
-          note="Total planned sessions" icon={Activity} />
-        <Kpi label="Sessions held" value={fmt(held)}
-          note={`${pct(held, planned)} of planned`} icon={Activity} />
-        <Kpi label="Sites not held" value={fmt(notFullyHeld)}
-          note="Planned exceeds held" icon={CalendarDays} />
-        <Kpi label="Pregnant women vaccinated" value={fmt(pw)}
-          note="Number of Pregnant Women vaccinated" icon={Users} />
-        <Kpi label="Infants vaccinated" value={fmt(infants)}
-          note="Infants aged 0–1 year" icon={Baby} />
-        <Kpi label="Children vaccinated" value={fmt(children)}
-          note="Children older than 1 year" icon={Syringe} />
-        <Kpi label="Adolescents vaccinated" value={fmt(adolescents)}
-          note="Number of Adolescents Vaccinated" icon={Users} />
+        <Kpi label="Sessions planned" value={fmt(planned)} icon={Activity} />
+        <Kpi label="Sessions held" value={fmt(held)} icon={Activity} />
+        <Kpi label="Sites not held" value={fmt(notFullyHeld)} icon={CalendarDays} />
+        <Kpi label="Pregnant women vaccinated" value={fmt(pw)} icon={Users} />
+        <Kpi label="Infants vaccinated" value={fmt(infants)} icon={Baby} />
+        <Kpi label="Children vaccinated" value={fmt(children)} icon={Syringe} />
+        <Kpi label="Adolescents vaccinated" value={fmt(adolescents)} icon={Users} />
       </div>
 
       <div className="uwin-chart-grid">
