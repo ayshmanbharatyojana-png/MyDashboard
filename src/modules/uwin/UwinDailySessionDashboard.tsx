@@ -309,10 +309,25 @@ export default function UwinDailySessionDashboard({ user }: Props) {
             Session Held + Session Not Held, with Total Beneficiaries per Session shown separately
           </p>
           <div
-            className="uwin-chart"
-            style={{ height: `${Math.max(360, facilitySummary.length * 46)}px` }}
-          >
-            <ResponsiveContainer width="100%" height="100%">
+  style={{
+    width: '100%',
+    overflowX: 'auto',
+    overflowY: 'hidden',
+    WebkitOverflowScrolling: 'touch'
+  }}
+>
+  <div
+    className="uwin-chart"
+    style={{
+      width: '100%',
+      minWidth: '820px',
+      height: `${Math.max(360, facilitySummary.length * 46)}px`
+    }}
+  >
+    <ResponsiveContainer width="100%" height="100%">
+  </div>
+</div>
+      
               <BarChart
                 data={facilitySummary.map(item => ({
                   facility: item.facility,
@@ -416,11 +431,26 @@ export default function UwinDailySessionDashboard({ user }: Props) {
           <p className="muted">
             Number of Session Sites with zero vaccination in each category · stacked by facility
           </p>
+
           <div
-            className="uwin-chart"
-            style={{ height: `${Math.max(360, facilitySummary.length * 46)}px` }}
-          >
-            <ResponsiveContainer width="100%" height="100%">
+  style={{
+    width: '100%',
+    overflowX: 'auto',
+    overflowY: 'hidden',
+    WebkitOverflowScrolling: 'touch'
+  }}
+>
+  <div
+    className="uwin-chart"
+    style={{
+      width: '100%',
+      minWidth: '820px',
+      height: `${Math.max(360, facilitySummary.length * 46)}px`
+    }}
+  >
+    <ResponsiveContainer width="100%" height="100%">
+      </div>
+</div>
               <BarChart
                 data={[...facilitySummary]
                   .sort((a, b) => b.zeroSiteTotal - a.zeroSiteTotal)
