@@ -353,12 +353,66 @@ export default function UwinDailySessionDashboard({ user }: Props) {
 
                 
                 <Tooltip
-                  formatter={(value: number, name: string) => [
-                    name === 'Total Beneficiaries / Session'
-                      ? Number(value).toFixed(1)
-                      : fmt(Number(value)),
-                    name
-                  ]}
+                  cursor={{ fill: 'rgba(37, 99, 235, 0.06)' }}
+                  content={(props: any) => {
+                    const { active, payload, label } = props;
+                    if (!active || !payload?.length) return null;
+                    return (
+                      <div style={{
+                        minWidth: 220,
+                        overflow: 'hidden',
+                        border: '1px solid #b9d3ee',
+                        borderRadius: 13,
+                        background: '#ffffff',
+                        boxShadow: '0 12px 30px rgba(9, 35, 72, 0.24)',
+                        color: '#10243b'
+                      }}>
+                        <div style={{
+                          padding: '10px 13px',
+                          background: 'linear-gradient(135deg, #123b69 0%, #071f43 100%)',
+                          color: '#ffffff',
+                          fontSize: 14,
+                          fontWeight: 800,
+                          letterSpacing: '0.1px'
+                        }}>
+                          {label}
+                        </div>
+                        <div style={{ padding: '10px 13px 12px' }}>
+                          {payload.map((entry: any, index: number) => (
+                            <div
+                              key={`${entry.dataKey ?? entry.name}-${index}`}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: 14,
+                                padding: '5px 0',
+                                fontSize: 12
+                              }}
+                            >
+                              <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                                <span style={{
+                                  width: 10,
+                                  height: 10,
+                                  borderRadius: 3,
+                                  background: entry.color,
+                                  display: 'inline-block',
+                                  flexShrink: 0
+                                }} />
+                                <span style={{ color: '#334155' }}>{entry.name}</span>
+                              </span>
+                              <strong style={{ color: '#10243b', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
+                                {entry.name === 'Total Beneficiaries / Session'
+                                ? Number(entry.value).toFixed(1)
+                                : fmt(Number(entry.value))}
+                              </strong>
+                            </div>
+                          ))}
+                          
+                        </div>
+                      </div>
+                    );
+                  }}
                 />
                 <Legend wrapperStyle={{ fontSize: 11, width: "100%" }} />
                 <Bar
@@ -462,7 +516,81 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   tickMargin={8}
                 />
                 <Tooltip
-                  formatter={(value: number, name: string) => [fmt(Number(value)), name]}
+                  cursor={{ fill: 'rgba(37, 99, 235, 0.06)' }}
+                  content={(props: any) => {
+                    const { active, payload, label } = props;
+                    if (!active || !payload?.length) return null;
+                    return (
+                      <div style={{
+                        minWidth: 220,
+                        overflow: 'hidden',
+                        border: '1px solid #b9d3ee',
+                        borderRadius: 13,
+                        background: '#ffffff',
+                        boxShadow: '0 12px 30px rgba(9, 35, 72, 0.24)',
+                        color: '#10243b'
+                      }}>
+                        <div style={{
+                          padding: '10px 13px',
+                          background: 'linear-gradient(135deg, #123b69 0%, #071f43 100%)',
+                          color: '#ffffff',
+                          fontSize: 14,
+                          fontWeight: 800,
+                          letterSpacing: '0.1px'
+                        }}>
+                          {label}
+                        </div>
+                        <div style={{ padding: '10px 13px 12px' }}>
+                          {payload.map((entry: any, index: number) => (
+                            <div
+                              key={`${entry.dataKey ?? entry.name}-${index}`}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: 14,
+                                padding: '5px 0',
+                                fontSize: 12
+                              }}
+                            >
+                              <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                                <span style={{
+                                  width: 10,
+                                  height: 10,
+                                  borderRadius: 3,
+                                  background: entry.color,
+                                  display: 'inline-block',
+                                  flexShrink: 0
+                                }} />
+                                <span style={{ color: '#334155' }}>{entry.name}</span>
+                              </span>
+                              <strong style={{ color: '#10243b', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
+                                {fmt(Number(entry.value))}
+                              </strong>
+                            </div>
+                          ))}
+                          
+                        <div style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          marginTop: 8,
+                          padding: '8px 10px',
+                          borderRadius: 8,
+                          background: '#e6f3ff',
+                          color: '#123f91',
+                          fontSize: 12,
+                          fontWeight: 800
+                        }}>
+                          <span>Total Zero Sites</span>
+                          <strong style={{ fontSize: 14 }}>
+                            {payload.reduce((sum: number, entry: any) => sum + Number(entry.value || 0), 0)}
+                          </strong>
+                        </div>
+                        </div>
+                      </div>
+                    );
+                  }}
                 />
                 <Legend wrapperStyle={{ fontSize: 11, width: "100%" }} />
                 <Bar 
