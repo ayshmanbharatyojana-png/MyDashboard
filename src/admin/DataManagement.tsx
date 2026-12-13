@@ -1,26 +1,434 @@
-import {useEffect,useMemo,useState} from 'react';
-import {API,useAuth} from '../auth/AuthProvider';
-import './data-management.css';
-import * as XLSX from 'xlsx';
-import {Upload,RefreshCw,History,Database,FileSpreadsheet,CheckCircle2,AlertCircle} from 'lucide-react';
 
-type Dataset={dataset_key:string;filename:string;source:string;row_count:number;headers:string[];created_at:string;created_by_username:string};
-type ImportItem={id:string;dataset_key:string;source:string;filename:string;import_mode:string;row_count:number;created_at:string;created_by_username:string;is_current:number};
-export function DataManagement(){
- const {user}=useAuth();const [file,setFile]=useState<File|null>(null);const [datasetKey,setDatasetKey]=useState('');const [mode,setMode]=useState<'replace'|'append'>('replace');const [headers,setHeaders]=useState<string[]>([]);const [rows,setRows]=useState<Record<string,string>[]>([]);const [datasets,setDatasets]=useState<Dataset[]>([]);const [history,setHistory]=useState<ImportItem[]>([]);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');const [error,setError]=useState('');const [tab,setTab]=useState<'upload'|'datasets'|'history'>('upload');
- const canImport=['Super Admin','District Admin'].includes(user?.role||'');
- async function refresh(){const [a,b]=await Promise.all([fetch(API+'/api/data/datasets',{credentials:'include'}),fetch(API+'/api/data/imports',{credentials:'include'})]);if(a.ok){const d=await a.json();setDatasets(d.datasets||[])}if(b.ok){const d=await b.json();setHistory(d.imports||[])}}
- useEffect(()=>{void refresh()},[]);
- async function selectFile(f:File|null){setFile(f);setError('');setMessage('');setHeaders([]);setRows([]);if(!f)return;try{const bytes=await f.arrayBuffer();const wb=XLSX.read(bytes,{type:'array',cellDates:false});const sheet=wb.Sheets[wb.SheetNames[0]];if(!sheet)throw new Error('The workbook has no worksheet');const matrix=XLSX.utils.sheet_to_json<any[]>(sheet,{header:1,defval:'',raw:false});if(matrix.length<2)throw new Error('Include a header row and at least one data row');const h=matrix[0].map((x:any)=>String(x).trim());if(h.some(x=>!x))throw new Error('Column headers cannot be blank');if(new Set(h.map(x=>x.toLowerCase())).size!==h.length)throw new Error('Duplicate column headers');const parsed=matrix.slice(1).filter(r=>r.some((x:any)=>String(x).trim())).map((r:any[],i)=>{if(r.length>h.length&&r.slice(h.length).some(x=>String(x).trim()))throw new Error(`Row ${i+2} has extra columns`);return Object.fromEntries(h.map((k,j)=>[k,String(r[j]??'')]))});if(parsed.length>5000)throw new Error('Maximum 5,000 rows per import');if(!parsed.length)throw new Error('No data rows found');setHeaders(h);setRows(parsed);if(!datasetKey)setDatasetKey(f.name.replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9_-]+/g,'_').replace(/^_+|_+$/g,''));}catch(e){setError(e instanceof Error?e.message:'Unable to read file');}}
- const preview=useMemo(()=>rows.slice(0,5),[rows]);
- async function importData(){if(!canImport||!headers.length)return;setBusy(true);setError('');setMessage('');try{const r=await fetch(API+'/api/data/import',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({datasetKey,filename:file?.name||'upload',mode,headers,rows})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Import failed');setMessage(`Imported ${d.addedRows} rows. Dataset now contains ${d.rowCount} rows.`);setFile(null);setHeaders([]);setRows([]);await refresh();}catch(e){setError(e instanceof Error?e.message:'Import failed')}finally{setBusy(false)}}
- async function rollback(versionId:string){if(!confirm('Restore this version as the current dataset?'))return;setBusy(true);try{const r=await fetch(API+'/api/data/rollback',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({versionId})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Restore failed');setMessage(`Restored ${d.datasetKey}.`);await refresh()}catch(e){setError(e instanceof Error?e.message:'Restore failed')}finally{setBusy(false)}}
- return <div className="dm-wrap"><div className="dm-head"><div><p className="eyebrow">ADMINISTRATION</p><h1>Data Management</h1><p className="muted">Import programme data, validate files, and manage version history.</p></div><button className="dm-btn secondary" onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh</button></div>
- <div className="dm-stats"><div><Database/><b>{datasets.length}</b><span>Active datasets</span></div><div><FileSpreadsheet/><b>{datasets.reduce((n,d)=>n+d.row_count,0).toLocaleString('en-IN')}</b><span>Current rows</span></div><div><History/><b>{history.length}</b><span>Recent versions</span></div></div>
- <div className="dm-tabs"><button className={tab==='upload'?'selected':''} onClick={()=>setTab('upload')}>Upload data</button><button className={tab==='datasets'?'selected':''} onClick={()=>setTab('datasets')}>Datasets</button><button className={tab==='history'?'selected':''} onClick={()=>setTab('history')}>Import history</button></div>
- {message&&<div className="dm-message success"><CheckCircle2 size={17}/>{message}</div>}{error&&<div className="dm-message error"><AlertCircle size={17}/>{error}</div>}
- {tab==='upload'&&<div className="dm-panel"><h2>Upload CSV or Excel</h2><p className="muted">The first worksheet is used for Excel files. Maximum 5,000 rows and 150 columns per import.</p>{!canImport&&<p className="dm-message error">Your role is read-only. Only Super Admin and District Admin can import files.</p>}<label className="dm-label">Select file<input type="file" accept=".csv,.xlsx,.xls" disabled={!canImport||busy} onChange={e=>void selectFile(e.target.files?.[0]||null)}/></label><div className="dm-fields"><label className="dm-label">Dataset key<input value={datasetKey} onChange={e=>setDatasetKey(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g,''))} placeholder="e.g. uwin_monthly" disabled={!canImport}/></label><label className="dm-label">Import mode<select value={mode} onChange={e=>setMode(e.target.value as any)} disabled={!canImport}><option value="replace">Replace current data (new version)</option><option value="append">Append rows (same columns)</option></select></label></div>{file&&<p className="dm-file">{file.name} · {rows.length.toLocaleString('en-IN')} rows · {headers.length} columns</p>}{rows.length>0&&<><h3>Preview · first 5 rows</h3><div className="dm-table-scroll"><table className="dm-table"><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{preview.map((r,i)=><tr key={i}>{headers.map(h=><td key={h}>{r[h]}</td>)}</tr>)}</tbody></table></div><button className="dm-btn primary" disabled={!canImport||busy||!datasetKey||datasetKey.length<2} onClick={()=>void importData()}><Upload size={16}/>{busy?'Importing…':`Confirm ${mode} import`}</button></>}</div>}
- {tab==='datasets'&&<div className="dm-panel"><h2>Current datasets</h2>{!datasets.length?<p className="muted">No datasets have been imported yet.</p>:<div className="dm-table-scroll"><table className="dm-table"><thead><tr><th>Dataset</th><th>Rows</th><th>Source</th><th>File</th><th>Last updated</th></tr></thead><tbody>{datasets.map(d=><tr key={d.dataset_key}><td><b>{d.dataset_key}</b><small>{d.headers.join(', ')}</small></td><td>{d.row_count.toLocaleString('en-IN')}</td><td>{d.source}</td><td>{d.filename}</td><td>{new Date(d.created_at+'Z').toLocaleString()}</td></tr>)}</tbody></table></div>}</div>}
- {tab==='history'&&<div className="dm-panel"><h2>Import history</h2>{!history.length?<p className="muted">No import history available.</p>:<div className="dm-table-scroll"><table className="dm-table"><thead><tr><th>Dataset</th><th>File / source</th><th>Mode</th><th>Rows</th><th>Imported</th><th>Status</th><th/></tr></thead><tbody>{history.map(h=><tr key={h.id}><td>{h.dataset_key}</td><td>{h.filename}<small>{h.source} · {h.created_by_username}</small></td><td>{h.import_mode}</td><td>{h.row_count}</td><td>{new Date(h.created_at+'Z').toLocaleString()}</td><td>{h.is_current?'Current':'Archived'}</td><td>{canImport&&!h.is_current&&<button className="dm-btn secondary" disabled={busy} onClick={()=>void rollback(h.id)}>Restore</button>}</td></tr>)}</tbody></table></div>}</div>}
- <p className="dm-footnote">Imports create immutable versions. Replace keeps the previous version for rollback; Append copies the current rows into a new version and adds the new rows.</p></div>
+import { useEffect, useState } from 'react';
+import * as XLSX from 'xlsx';
+import { API } from '../auth/AuthProvider';
+import {
+  Upload, Database, History, RefreshCw,
+  FileSpreadsheet, CheckCircle, AlertCircle
+} from 'lucide-react';
+
+type ImportMode = 'replace' | 'append';
+
+type Dataset = {
+  dataset_key: string;
+  filename: string;
+  row_count: number;
+  created_at: string;
+};
+
+type ImportRecord = {
+  id: string;
+  dataset_key: string;
+  filename: string;
+  source: string;
+  import_mode: string;
+  row_count: number;
+  created_at: string;
+  is_current: number;
+};
+
+export function DataManagement() {
+  const [file, setFile] = useState<File | null>(null);
+  const [datasetKey, setDatasetKey] = useState('');
+  const [mode, setMode] = useState<ImportMode>('replace');
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [datasets, setDatasets] = useState<Dataset[]>([]);
+  const [history, setHistory] = useState<ImportRecord[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  async function loadData() {
+    setLoading(true);
+    setError('');
+
+    try {
+      const [datasetResponse, historyResponse] = await Promise.all([
+        fetch(`${API}/api/data/datasets`, {
+          credentials: 'include'
+        }),
+        fetch(`${API}/api/data/imports`, {
+          credentials: 'include'
+        })
+      ]);
+
+      if (!datasetResponse.ok || !historyResponse.ok) {
+        throw new Error('Unable to load data. Please sign in again.');
+      }
+
+      const datasetData = await datasetResponse.json();
+      const historyData = await historyResponse.json();
+
+      setDatasets(datasetData.datasets || []);
+      setHistory(historyData.imports || []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to load data');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadData();
+  }, []);
+
+  async function readFile(selected: File | null) {
+    setFile(selected);
+    setHeaders([]);
+    setRows([]);
+    setMessage('');
+    setError('');
+
+    if (!selected) return;
+
+    try {
+      const buffer = await selected.arrayBuffer();
+
+      const workbook = XLSX.read(buffer, {
+        type: 'array',
+        cellDates: false
+      });
+
+      const sheetName = workbook.SheetNames[0];
+
+      if (!sheetName) {
+        throw new Error('The file contains no worksheets.');
+      }
+
+      const sheet = workbook.Sheets[sheetName];
+
+      const matrix = XLSX.utils.sheet_to_json(
+        sheet,
+        {
+          header: 1,
+          defval: '',
+          raw: false
+        }
+      ) as unknown[][];
+
+      if (matrix.length < 2) {
+        throw new Error('The file must contain a header and at least one data row.');
+      }
+
+      const columnNames = matrix[0].map(
+        value => String(value ?? '').trim()
+      );
+
+      if (
+        columnNames.length === 0 ||
+        columnNames.some(value => !value)
+      ) {
+        throw new Error('Every column must have a heading.');
+      }
+
+      if (new Set(columnNames).size !== columnNames.length) {
+        throw new Error('Duplicate column headings are not allowed.');
+      }
+
+      const dataRows = matrix.slice(1)
+        .filter(row => row.some(value => String(value ?? '').trim() !== ''))
+        .map(row => {
+          const item: Record<string, unknown> = {};
+
+          columnNames.forEach((heading, index) => {
+            item[heading] = row[index] ?? '';
+          });
+
+          return item;
+        });
+
+      if (!dataRows.length) {
+        throw new Error('No data rows found.');
+      }
+
+      if (dataRows.length > 2000) {
+        throw new Error('Maximum 2,000 rows per import. Split the file into smaller parts.');
+      }
+
+      setHeaders(columnNames);
+      setRows(dataRows);
+
+      if (!datasetKey) {
+        setDatasetKey(
+          selected.name
+            .replace(/\.[^/.]+$/, '')
+            .replace(/[^a-zA-Z0-9_-]/g, '_')
+            .slice(0, 80)
+        );
+      }
+
+      setMessage(
+        `Preview ready: ${dataRows.length} rows and ${columnNames.length} columns.`
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to read file.');
+    }
+  }
+
+  async function importData() {
+    if (!file || !headers.length || !rows.length || !datasetKey.trim()) {
+      setError('Select a file and enter a valid dataset name.');
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9_-]{2,80}$/.test(datasetKey.trim())) {
+      setError('Dataset name must use 2-80 letters, numbers, underscores or hyphens.');
+      return;
+    }
+
+    if (mode === 'replace') {
+      const confirmed = window.confirm(
+        `Create a new replacement version of ${datasetKey}? The previous version will remain in history.`
+      );
+
+      if (!confirmed) return;
+    }
+
+    setLoading(true);
+    setError('');
+    setMessage('');
+
+    try {
+      const result = await fetch(`${API}/api/data/import`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          datasetKey: datasetKey.trim(),
+          filename: file.name,
+          mode,
+          headers,
+          rows
+        })
+      });
+
+      const data = await result.json();
+
+      if (!result.ok) {
+        throw new Error(data.error || 'Import failed.');
+      }
+
+      setMessage(
+        `Import successful. ${data.importedRows} new rows saved. Total: ${data.totalRows}.`
+      );
+
+      setFile(null);
+      setHeaders([]);
+      setRows([]);
+
+      const picker = document.getElementById('data-file') as HTMLInputElement | null;
+      if (picker) picker.value = '';
+
+      await loadData();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Import failed.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="data-management">
+      <div className="heading">
+        <div>
+          <p className="eyebrow">ADMINISTRATION</p>
+          <h1>Data Management</h1>
+          <p className="muted">
+            Import, validate and manage programme datasets.
+          </p>
+        </div>
+
+        <button className="secondary-button" onClick={() => void loadData()}>
+          <RefreshCw size={16} />
+          Refresh
+        </button>
+      </div>
+
+      <div className="data-kpis">
+        <div className="data-card">
+          <Database />
+          <strong>{datasets.length}</strong>
+          <span>Active datasets</span>
+        </div>
+
+        <div className="data-card">
+          <FileSpreadsheet />
+          <strong>
+            {datasets.reduce((sum, item) => sum + Number(item.row_count || 0), 0)}
+          </strong>
+          <span>Current records</span>
+        </div>
+
+        <div className="data-card">
+          <History />
+          <strong>{history.length}</strong>
+          <span>Recent imports</span>
+        </div>
+      </div>
+
+      <section className="data-panel">
+        <h2><Upload size={19} /> Upload CSV / Excel</h2>
+
+        <p className="muted">
+          Supported files: CSV, XLS and XLSX. The first worksheet is used.
+        </p>
+
+        <label htmlFor="data-file" className="data-upload">
+          <FileSpreadsheet size={34} />
+          <strong>{file ? file.name : 'Choose a data file'}</strong>
+          <span>Select a CSV or Excel file</span>
+          <input
+            id="data-file"
+            type="file"
+            accept=".csv,.xls,.xlsx"
+            onChange={e => void readFile(e.target.files?.[0] || null)}
+          />
+        </label>
+
+        <div className="data-form-grid">
+          <label>
+            Dataset name
+            <input
+              value={datasetKey}
+              onChange={e => setDatasetKey(e.target.value)}
+              placeholder="Example: UWIN_Ayodhya"
+            />
+          </label>
+
+          <label>
+            Import method
+            <select
+              value={mode}
+              onChange={e => setMode(e.target.value as ImportMode)}
+            >
+              <option value="replace">Replace (new version)</option>
+              <option value="append">Append (add rows)</option>
+            </select>
+          </label>
+        </div>
+
+        {message && (
+          <div className="data-success">
+            <CheckCircle size={17} /> {message}
+          </div>
+        )}
+
+        {error && (
+          <div className="data-error">
+            <AlertCircle size={17} /> {error}
+          </div>
+        )}
+
+        {rows.length > 0 && (
+          <>
+            <h3>Data preview</h3>
+            <p className="muted">
+              Showing the first {Math.min(rows.length, 5)} of {rows.length} rows.
+            </p>
+
+            <div className="data-table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    {headers.map(header => (
+                      <th key={header}>{header}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.slice(0, 5).map((row, index) => (
+                    <tr key={index}>
+                      {headers.map(header => (
+                        <td key={header}>{String(row[header] ?? '')}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <button
+              className="primary-button"
+              onClick={() => void importData()}
+              disabled={loading}
+            >
+              <Upload size={17} />
+              {loading ? 'Importing…' : 'Confirm and Import'}
+            </button>
+          </>
+        )}
+      </section>
+
+      <section className="data-panel">
+        <h2><Database size={19} /> Active datasets</h2>
+
+        <div className="data-table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Dataset</th>
+                <th>Source file</th>
+                <th>Records</th>
+                <th>Last updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              {datasets.map(item => (
+                <tr key={item.dataset_key}>
+                  <td>{item.dataset_key}</td>
+                  <td>{item.filename}</td>
+                  <td>{item.row_count}</td>
+                  <td>{item.created_at}</td>
+                </tr>
+              ))}
+              {!datasets.length && (
+                <tr>
+                  <td colSpan={4}>No datasets imported yet.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="data-panel">
+        <h2><History size={19} /> Import history</h2>
+
+        <div className="data-table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Dataset</th>
+                <th>File</th>
+                <th>Source</th>
+                <th>Method</th>
+                <th>Rows</th>
+                <th>Version status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {history.map(item => (
+                <tr key={item.id}>
+                  <td>{item.dataset_key}</td>
+                  <td>{item.filename}</td>
+                  <td>{item.source}</td>
+                  <td>{item.import_mode}</td>
+                  <td>{item.row_count}</td>
+                  <td>{item.is_current ? 'Current' : 'Previous'}</td>
+                </tr>
+              ))}
+              {!history.length && (
+                <tr>
+                  <td colSpan={6}>No import history available.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
 }
