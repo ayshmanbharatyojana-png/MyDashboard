@@ -6,6 +6,8 @@ import {modules} from '../config/modules';
 import {DashboardHome} from '../modules/dashboard/DashboardHome';
 import {UserManagement} from '../admin/UserManagement';
 import {DataManagement} from '../admin/DataManagement';
+import {UwinDashboard} from '../modules/uwin/UwinDashboard';
+import '../modules/uwin/uwin-dashboard.css';
 
 const icons:Record<string,any>={UWIN:Baby,'HMIS vs MaNTrA':ChartNoAxesCombined,'Ayushman Bharat':HeartPulse,DVDMS:Package,ABHA:ShieldCheck,'Arogya Mela':Activity,'Maternal & Child Health':BriefcaseMedical,Immunization:ClipboardList,'User Management':Users,Reports:FileSpreadsheet};
 
@@ -25,13 +27,8 @@ function Portal(){
       <p className="side-label">WORKSPACE</p>
       <button className={active==='Dashboard'?'nav active':'nav'} onClick={()=>go('Dashboard')}><LayoutDashboard/>Dashboard</button>
       {['Super Admin','District Admin'].includes(user.role) && (
-  <button
-    className={active==='Data Management'?'nav active':'nav'}
-    onClick={()=>go('Data Management')}
-  >
-    <Database/>Data Management
-  </button>
-)}
+        <button className={active==='Data Management'?'nav active':'nav'} onClick={()=>go('Data Management')}><Database/>Data Management</button>
+      )}
       <p className="side-label">HEALTH PROGRAMMES</p>
       <nav>{visibleModules.map(m=>{const Icon=icons[m.label]||ClipboardList;return <button key={m.label} className={active===m.label?'nav active':'nav'} onClick={()=>go(m.label)}><Icon/>{m.label}</button>;})}</nav>
       <div className="user"><b>{user.username}</b><small>{user.role}{user.block?` · ${user.block}`:''}</small><button className="nav" onClick={()=>void logout()}><LogOut/>Sign out</button></div>
@@ -42,7 +39,8 @@ function Portal(){
         {active==='Dashboard'?<DashboardHome navigate={go}/>:
          active==='Data Management'?<DataManagement/>:
          active==='User Management'?<UserManagement/>:
-         <><div className="heading"><div><p className="eyebrow">PROGRAMME MODULE</p><h1>{active}</h1><p className="muted">{modules.find(m=>m.label===active)?.description}</p></div></div><section className="notice placeholder"><h2>{active} workspace</h2><p>This module is ready for your programme-specific CSV/Excel data, KPIs, charts, filters and facility-wise reports. No live statistics are configured yet.</p></section></>}
+         active==='UWIN'?<UwinDashboard user={user}/>:
+         <><div className="heading"><div><p className="eyebrow">PROGRAMME MODULE</p><h1>{active}</h1><p className="muted">{modules.find(m=>m.label===active)?.description}</p></div></div><section className="notice placeholder"><h2>{active} workspace</h2><p>This module is ready for its programme-specific data, KPIs, charts, filters and facility-wise reports. No live statistics are configured yet.</p></section></>}
       </section><footer>MyDashboard · Starter foundation</footer>
     </main>
   </div>;
