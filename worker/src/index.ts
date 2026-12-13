@@ -3,6 +3,7 @@ export interface Env {
   DB: D1Database;
   APP_ORIGIN?: string;
   BOOTSTRAP_SECRET?: string;
+  DATA_IMPORT_SECRET?: string;
 }
 
 const json = (
