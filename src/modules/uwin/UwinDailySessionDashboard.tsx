@@ -373,7 +373,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
           <table className="uwin-table">
             <thead>
               <tr>
-                <th>Unit</th><th>Health Facility</th><th>Planned</th>
+                <th>Health Facility</th><th>Planned</th>
                 <th>Held</th><th>Held %</th><th>Total Beneficiary / Session</th><th>PW</th><th>Infants</th>
                 <th>Children</th><th>Adolescents</th>
               </tr>
