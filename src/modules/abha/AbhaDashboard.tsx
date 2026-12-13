@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { API } from "../../auth/AuthProvider";
 import {
   Activity, BadgeCheck, Baby, Download, Filter, HeartPulse,
   RefreshCw, Users
@@ -18,8 +19,6 @@ type UwinRecord = {
   childCreated: number; guardianCreated: number;
 };
 
-const EK_CSV = `${import.meta.env.BASE_URL}data/eKavachABHA1.csv`;
-const UWIN_CSV = `${import.meta.env.BASE_URL}data/UwinBalAbha.csv`;
 const nf = new Intl.NumberFormat("en-IN");
 const fmt = (n: number) => nf.format(Math.round(n));
 const pct = (n: number) => `${n.toFixed(1)}%`;
@@ -91,38 +90,65 @@ export function AbhaDashboard() {
     setLoading(true); setError("");
     try {
       const [ekResponse, uwinResponse] = await Promise.all([
-        fetch(`${EK_CSV}?t=${Date.now()}`, { cache: "no-store" }),
-        fetch(`${UWIN_CSV}?t=${Date.now()}`, { cache: "no-store" })
+        fetch(`${API}/api/data/datasets/eKavachABHA`, {
+          credentials: "include",
+          cache: "no-store"
+        }),
+        fetch(`${API}/api/data/datasets/UwinBalAbha`, {
+          credentials: "include",
+          cache: "no-store"
+        })
       ]);
-      if (!ekResponse.ok) throw new Error(`Unable to load eKavachABHA1.csv (${ekResponse.status}).`);
-      if (!uwinResponse.ok) throw new Error(`Unable to load UwinBalAbha.csv (${uwinResponse.status}).`);
-      const [ekText, uwinText] = await Promise.all([ekResponse.text(), uwinResponse.text()]);
+      if (!ekResponse.ok) {
+        const detail = await ekResponse.json().catch(() => ({}));
+        throw new Error(detail.error || `Unable to load dataset eKavachABHA (${ekResponse.status}).`);
+      }
+      if (!uwinResponse.ok) {
+        const detail = await uwinResponse.json().catch(() => ({}));
+        throw new Error(detail.error || `Unable to load dataset UwinBalAbha (${uwinResponse.status}).`);
+      }
+      const [ekPayload, uwinPayload] = await Promise.all([
+        ekResponse.json(),
+        uwinResponse.json()
+      ]);
+      const ekData = ekPayload.dataset;
+      const uwinData = uwinPayload.dataset;
+      if (!ekData || !uwinData) throw new Error("One or both ABHA datasets were not returned by the portal API.");
 
-      const ek = records(ekText, [
+      const ekHeaders = (ekData.headers || []).map((h: string) => h.trim().toLowerCase());
+      const ekIndex = (name: string) => ekHeaders.indexOf(name.toLowerCase());
+      const ekRequired = [
         "UNIT/UPHC", "SC/Ward", "Village/Mohalla", "Asha Area",
         "ASHA Name", "ASHA ID", "Population", "ABHA Created"
-      ]);
-      const parsedEk = ek.rows.map(r => ({
-        unit: r[ek.index("UNIT/UPHC")] || "Unspecified",
-        subCentre: r[ek.index("SC/Ward")] || "Unspecified",
-        village: r[ek.index("Village/Mohalla")] || "Unspecified",
-        ashaArea: r[ek.index("Asha Area")] || "Unspecified",
-        ashaName: r[ek.index("ASHA Name")] || "Unspecified",
-        ashaId: r[ek.index("ASHA ID")] || "",
-        population: num(r[ek.index("Population")]),
-        abhaCreated: num(r[ek.index("ABHA Created")])
+      ];
+      const missingEk = ekRequired.filter(name => ekIndex(name) < 0);
+      if (missingEk.length) throw new Error(`eKavachABHA is missing columns: ${missingEk.join(", ")}`);
+      const parsedEk = (ekData.rows || []).map((r: Record<string, unknown>) => ({
+        unit: String(r[ekData.headers[ekIndex("UNIT/UPHC")]] || "Unspecified"),
+        subCentre: String(r[ekData.headers[ekIndex("SC/Ward")]] || "Unspecified"),
+        village: String(r[ekData.headers[ekIndex("Village/Mohalla")]] || "Unspecified"),
+        ashaArea: String(r[ekData.headers[ekIndex("Asha Area")]] || "Unspecified"),
+        ashaName: String(r[ekData.headers[ekIndex("ASHA Name")]] || "Unspecified"),
+        ashaId: String(r[ekData.headers[ekIndex("ASHA ID")]] || ""),
+        population: num(r[ekData.headers[ekIndex("Population")]]),
+        abhaCreated: num(r[ekData.headers[ekIndex("ABHA Created")]])
       }));
-      const uw = records(uwinText, [
+
+      const uwHeaders = (uwinData.headers || []).map((h: string) => h.trim().toLowerCase());
+      const uwIndex = (name: string) => uwHeaders.indexOf(name.toLowerCase());
+      const uwRequired = [
         "Month", "UNIT", "Abha Available", "Abha Created",
         "Child Abha Created", "Guardian Abha Created"
-      ]);
-      const parsedUwin = uw.rows.map(r => ({
-        month: r[uw.index("Month")] || "Unspecified",
-        unit: r[uw.index("UNIT")] || "Unspecified",
-        available: num(r[uw.index("Abha Available")]),
-        created: num(r[uw.index("Abha Created")]),
-        childCreated: num(r[uw.index("Child Abha Created")]),
-        guardianCreated: num(r[uw.index("Guardian Abha Created")])
+      ];
+      const missingUwin = uwRequired.filter(name => uwIndex(name) < 0);
+      if (missingUwin.length) throw new Error(`UwinBalAbha is missing columns: ${missingUwin.join(", ")}`);
+      const parsedUwin = (uwinData.rows || []).map((r: Record<string, unknown>) => ({
+        month: String(r[uwinData.headers[uwIndex("Month")]] || "Unspecified"),
+        unit: String(r[uwinData.headers[uwIndex("UNIT")]] || "Unspecified"),
+        available: num(r[uwinData.headers[uwIndex("Abha Available")]]),
+        created: num(r[uwinData.headers[uwIndex("Abha Created")]]),
+        childCreated: num(r[uwinData.headers[uwIndex("Child Abha Created")]]),
+        guardianCreated: num(r[uwinData.headers[uwIndex("Guardian Abha Created")]])
       }));
       setEkRows(parsedEk); setUwinRows(parsedUwin);
     } catch (e) {
@@ -218,7 +244,7 @@ export function AbhaDashboard() {
         className={`rounded-lg px-4 py-2 text-sm font-semibold ${activeTab===id ? "bg-[#10243b] text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
     </div>
 
-    {error && <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}<p className="mt-1 text-xs">Expected files: public/data/eKavachABHA1.csv and public/data/UwinBalAbha.csv</p></div>}
+    {error && <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}<p className="mt-1 text-xs">Expected portal datasets: eKavachABHA and UwinBalAbha</p></div>}
     {loading && <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading ABHA datasets…</div>}
 
     {!loading && !error && activeTab !== "uwin" && <>
@@ -305,7 +331,7 @@ export function AbhaDashboard() {
     </>}
 
     {!loading && !error && activeTab === "overview" && <p className="text-xs text-slate-500">The eKavach and UWIN totals are displayed in separate sections because they are separate reporting datasets. Child and guardian counts are shown as supplied in the UWIN file and are not added again to ABHA Created.</p>}
-    <p className="text-xs text-slate-500">Sources: eKavachABHA1.csv ({fmt(ekRows.length)} rows) · UwinBalAbha.csv ({fmt(uwinRows.length)} rows). Refresh loads the latest CSV files from public/data.</p>
+    <p className="text-xs text-slate-500">Sources: eKavachABHA ({fmt(ekRows.length)} rows) · UwinBalAbha ({fmt(uwinRows.length)} rows). Refresh loads the latest active versions from portal Data Management.</p>
   </div>;
 }
 
