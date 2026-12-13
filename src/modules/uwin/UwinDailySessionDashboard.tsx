@@ -488,39 +488,6 @@ export default function UwinDailySessionDashboard({ user }: Props) {
       </div>
 
       <section className="uwin-panel uwin-table-panel">
-        <h2>Facility-wise daily report</h2>
-        <p className="muted">{fmt(facilitySummary.length)} facilities · sorted by total beneficiaries per session (highest first)</p>
-        <div className="uwin-table-wrap">
-          <table className="uwin-table">
-            <thead>
-              <tr>
-                <th>Health Facility</th><th>Planned</th>
-                <th>Held</th><th>Total Beneficiary / Session</th>
-                <th>PW Zero Sites</th><th>Infants Zero Sites</th>
-                <th>Children Zero Sites</th><th>Adolescents Zero Sites</th>
-              </tr>
-            </thead>
-            <tbody>
-              {facilitySummary.map((r, i) => (
-                <tr key={`${r.facility}-${i}`}>
-                  <td>{r.facility}</td>
-                  <td>{fmt(r.planned)}</td><td>{fmt(r.held)}</td>
-                  <td>{r.beneficiariesPerSession.toFixed(1)}</td>
-                  <td>{fmt(r.pw)}</td><td>{fmt(r.infants)}</td><td>{fmt(r.children)}</td>
-                  <td>{fmt(r.adolescents)}</td>
-                </tr>
-              ))}
-              {!facilitySummary.length && (
-                <tr><td colSpan={8}>No records match the selected filters.</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      
-
-      <section className="uwin-panel uwin-table-panel">
         <h2>Sessions Not Held</h2>
         <p className="muted">
           {fmt(filtered.filter(r => number(r, 'Session Planned') > number(r, 'Session Held')).length)}
