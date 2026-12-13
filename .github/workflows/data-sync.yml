@@ -1,0 +1,68 @@
+
+name: Sync CSV Data to MyDashboard
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'data/**/*.csv'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Upload CSV files to MyDashboard API
+        env:
+          DATA_IMPORT_SECRET: ${{ secrets.DATA_IMPORT_SECRET }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          EVENT_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || \
+             [ -z "$EVENT_BEFORE" ] || \
+             [[ "$EVENT_BEFORE" =~ ^0+$ ]]; then
+            FILES=$(git ls-files 'data/**/*.csv')
+          else
+            FILES=$(git diff --name-only "$EVENT_BEFORE" "$EVENT_SHA" -- 'data/**/*.csv')
+          fi
+
+          if [ -z "$FILES" ]; then
+            echo "No CSV files to sync."
+            exit 0
+          fi
+
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            [ -f "$file" ] || continue
+
+            filename=$(basename "$file")
+            dataset="${filename%.*}"
+            dataset=$(echo "$dataset" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9_-]/_/g')
+
+            echo "Uploading: $filename"
+
+            curl --fail-with-body --silent --show-error \
+              --request POST \
+              --url "https://mydashboard-api.ayshmanbharatyojana.workers.dev/api/data/github-import" \
+              --header "X-Data-Import-Secret: ${DATA_IMPORT_SECRET}" \
+              --header "X-Dataset-Key: ${dataset}" \
+              --header "X-Filename: ${filename}" \
+              --header "X-Import-Mode: replace" \
+              --header "Content-Type: text/csv" \
+              --data-binary "@${file}"
+
+            echo ""
+          done <<< "$FILES"
