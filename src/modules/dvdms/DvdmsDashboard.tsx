@@ -4,7 +4,7 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 import { Activity, AlertTriangle, Building2, Download, Package, RefreshCw, Wallet, Printer } from "lucide-react";
 import "./dvdms-dashboard.css";
 
-type Row = Record<string, unknown>;
+type Row = Record<string, any>;
 type Tab = "Budget Utilization" | "Facility EDL" | "Indent Receive & Issue";
 const nf = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
 const num = (v: unknown) => { const n = Number(String(v ?? "").replace(/[₹,%\s,]/g, "")); return Number.isFinite(n) ? n : 0; };
@@ -61,7 +61,7 @@ export function DvdmsDashboard() {
   const edlChart=useMemo(()=>{const m=new Map<string,any>();edlRows.forEach(r=>{const n=str(r,"Facility Type")||"Not specified",x=m.get(n)||{name:n,facilities:0,edl:0,stock:0};x.facilities++;x.edl+=num(r["Number of EDL"]);x.stock+=num(r["Active Stock Count"]);m.set(n,x);});return [...m.values()].sort((a,b)=>b.edl-a.edl);},[edlRows]);
 
   const today=new Date();
-  const flagged=useMemo(()=>indentRows.map(r=>{
+  const flagged: Row[] = useMemo<Row[]>(()=>indentRows.map((r): Row=>{
     const type=str(r,"Facility Type").toUpperCase(), ind=parseDate(str(r,"Last Indent Date")), rec=parseDate(str(r,"Last Receive Date")), issue=parseDate(str(r,"Date of last issue"));
     const days=ind?(today.getTime()-ind.getTime())/86400000:0;
     const limit=["DH","SH","DHQ","DISTRICT HOSPITAL","SUB-DISTRICT HOSPITAL"].includes(type)?15:type==="CHC"?30:["PHC","UPHC"].includes(type)?60:["UHWC","HWC"].includes(type)?90:Infinity;
@@ -71,9 +71,9 @@ export function DvdmsDashboard() {
   }),[indentRows]);
   const overdue=flagged.filter(r=>r["_indentFlag"]==="pink").length, delayed=flagged.filter(r=>r["_receiveFlag"]==="pink").length, stale=flagged.filter(r=>r["_issueFlag"]==="pink").length;
 
-  const visible=tab==="Budget Utilization"?budgetRows:tab==="Facility EDL"?edlRows:flagged;
+  const visible: Row[] = tab==="Budget Utilization"?budgetRows:tab==="Facility EDL"?edlRows:flagged;
   const headers=tab==="Budget Utilization"?["Budget","Location","Facility Type","Facility Name","Carry Forward Budget","Allocated Budget","Utilized Budget","Balance Budget","% Utilized Budget"]:tab==="Facility EDL"?["Location","Facility Name","Facility Type","Number of EDL","Active Stock Count","% Availability"]:["Location","Facility Type","Facility Name","Last Indent Date","Last Receive Date","Date of last issue","Indent status","Receive status","Issue status"];
-  const sorted=[...visible].sort((a,b)=>tab==="Budget Utilization"?num(b["Utilized Budget"])-num(a["Utilized Budget"]):tab==="Facility EDL"?num(b["% Availability"])-num(a["% Availability"]):str(a,"Location").localeCompare(str(b,"Location"))||str(a,"Facility Name").localeCompare(str(b,"Facility Name")));
+  const sorted: Row[]=[...visible].sort((a,b)=>tab==="Budget Utilization"?num(b["Utilized Budget"])-num(a["Utilized Budget"]):tab==="Facility EDL"?num(b["% Availability"])-num(a["% Availability"]):str(a,"Location").localeCompare(str(b,"Location"))||str(a,"Facility Name").localeCompare(str(b,"Facility Name")));
   const exportCsv=()=>{const rows=sorted;if(!rows.length)return;const hs=headers;const csv=[hs,...rows.map(r=>hs.map(h=>String(r[h]??""))) ].map(line=>line.map(v=>`"${v.replace(/"/g,'""')}"`).join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=`DVDMS_${tab.replace(/\W+/g,"_")}.csv`;a.click();URL.revokeObjectURL(url);};
   const cellStyle=(r:Row,h:string):React.CSSProperties=>{if(h==="Last Indent Date"&&r["_indentFlag"]==="pink")return{background:"#fce7f3"};if(h==="Last Receive Date"&&r["_receiveFlag"]==="pink")return{background:"#fce7f3"};if(h==="Last Receive Date"&&r["_receiveFlag"]==="yellow")return{background:"#fef9c3"};if(h==="Date of last issue"&&r["_issueFlag"]==="pink")return{background:"#fce7f3"};return{};};
 
