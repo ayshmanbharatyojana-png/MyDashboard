@@ -38,6 +38,8 @@ export function DataManagement() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [renamingKey, setRenamingKey] = useState('');
+  const [newDatasetKey, setNewDatasetKey] = useState('');
 
   async function loadData() {
     setLoading(true);
