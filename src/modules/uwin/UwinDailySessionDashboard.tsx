@@ -325,9 +325,6 @@ export default function UwinDailySessionDashboard({ user }: Props) {
     }}
   >
     <ResponsiveContainer width="100%" height="100%">
-  </div>
-</div>
-      
               <BarChart
                 data={facilitySummary.map(item => ({
                   facility: item.facility,
@@ -424,6 +421,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
               </BarChart>
             </ResponsiveContainer>
           </div>
+          </div>
         </section>
 
         <section className="uwin-panel uwin-wide">
@@ -449,8 +447,6 @@ export default function UwinDailySessionDashboard({ user }: Props) {
     }}
   >
     <ResponsiveContainer width="100%" height="100%">
-      </div>
-</div>
               <BarChart
                 data={[...facilitySummary]
                   .sort((a, b) => b.zeroSiteTotal - a.zeroSiteTotal)
@@ -547,6 +543,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
               </BarChart>
             </ResponsiveContainer>
           </div>
+          </div>
         </section>
       </div>
 
@@ -585,6 +582,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
             </tbody>
           </table>
         </div>
+          </div>
       </section>
 
     </div>
