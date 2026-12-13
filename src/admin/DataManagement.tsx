@@ -1,4 +1,4 @@
-
+import './data-management.css';
 import { useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { API } from '../auth/AuthProvider';
