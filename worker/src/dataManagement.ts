@@ -336,6 +336,89 @@ export async function handleDataManagement(
     }
   }
 
+    // Rename a dataset while preserving all versions and records.
+  const renameMatch = pathname.match(
+    /^\/api\/data\/datasets\/([a-zA-Z0-9_-]{2,80})\/rename$/
+  );
+
+  if (renameMatch && req.method === "PATCH") {
+    if (!canImport(actor.role)) {
+      return response({
+        error: "Only Super Admin and District Admin can rename datasets"
+      }, 403, headers);
+    }
+
+    const oldKey = renameMatch[1];
+
+    let body: any;
+
+    try {
+      body = await req.json();
+    } catch {
+      return response({ error: "Invalid request body" }, 400, headers);
+    }
+
+    const newKey = String(body.newDatasetKey || "").trim();
+
+    if (!validDatasetKey(newKey)) {
+      return response({
+        error: "New name must contain 2-80 letters, numbers, underscores or hyphens"
+      }, 400, headers);
+    }
+
+    if (oldKey === newKey) {
+      return response({
+        error: "The new name is the same as the current name"
+      }, 400, headers);
+    }
+
+    const existing = await env.DB.prepare(`
+      SELECT id FROM data_versions
+      WHERE dataset_key = ?
+      LIMIT 1
+    `).bind(newKey).first();
+
+    if (existing) {
+      return response({
+        error: "A dataset with this name already exists"
+      }, 409, headers);
+    }
+
+    const current = await env.DB.prepare(`
+      SELECT id FROM data_versions
+      WHERE dataset_key = ? AND is_current = 1
+      LIMIT 1
+    `).bind(oldKey).first();
+
+    if (!current) {
+      return response({ error: "Dataset not found" }, 404, headers);
+    }
+
+    await env.DB.batch([
+      env.DB.prepare(`
+        UPDATE data_versions
+        SET dataset_key = ?
+        WHERE dataset_key = ?
+      `).bind(newKey, oldKey),
+
+      env.DB.prepare(`
+        INSERT INTO audit_logs (user_id, username, action)
+        VALUES (?, ?, ?)
+      `).bind(
+        actor.id,
+        actor.username,
+        `Renamed dataset ${oldKey} to ${newKey}`
+      )
+    ]);
+
+    return response({
+      ok: true,
+      message: "Dataset renamed successfully",
+      oldDatasetKey: oldKey,
+      newDatasetKey: newKey
+    }, 200, headers);
+  }
+
   // Read the current rows for one dataset.
   const match = pathname.match(
     /^\/api\/data\/datasets\/([a-zA-Z0-9_-]{2,80})$/
