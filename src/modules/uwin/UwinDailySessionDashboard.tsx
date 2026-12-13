@@ -582,7 +582,6 @@ export default function UwinDailySessionDashboard({ user }: Props) {
             </tbody>
           </table>
         </div>
-          </div>
       </section>
 
     </div>
