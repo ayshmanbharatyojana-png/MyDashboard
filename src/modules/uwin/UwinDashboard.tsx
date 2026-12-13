@@ -7,6 +7,7 @@ import {
 import * as XLSX from 'xlsx';
 import { API } from '../../auth/AuthProvider';
 import type { User } from '../../auth/AuthProvider';
+import UwinDailySessionDashboard from './UwinDailySessionDashboard';
 
 type Row = Record<string, string | number | null | undefined>;
 type DatasetResponse = {
@@ -43,6 +44,7 @@ export function UwinDashboard({ user }: { user: User }) {
   const [unit, setUnit] = useState('All Units');
   const [facility, setFacility] = useState('All Facilities');
   const [search, setSearch] = useState('');
+  const [uwinView, setUwinView] = useState<'coverage' | 'daily'>('coverage');
 
   async function loadData() {
     setLoading(true);
