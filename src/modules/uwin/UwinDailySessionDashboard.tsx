@@ -152,22 +152,32 @@ export default function UwinDailySessionDashboard({ user }: Props) {
         pw: 0, infants: 0, children: 0, adolescents: 0,
         beneficiaries: 0, beneficiariesPerSession: 0
       };
+
       item.planned += number(row, 'Session Planned');
       item.held += number(row, 'Session Held');
-      item.pw += number(row, vaccinationColumns.pw);
-      item.infants += number(row, vaccinationColumns.infants);
-      item.children += number(row, vaccinationColumns.children);
-      item.adolescents += number(row, vaccinationColumns.adolescents);
+
+      // Count Session Site records where each vaccination category is zero.
+      // Delivery Point records are excluded from these four zero-site counts.
+      if (text(row, 'Type') === 'Session Site') {
+        if (number(row, vaccinationColumns.pw) === 0) item.pw++;
+        if (number(row, vaccinationColumns.infants) === 0) item.infants++;
+        if (number(row, vaccinationColumns.children) === 0) item.children++;
+        if (number(row, vaccinationColumns.adolescents) === 0) item.adolescents++;
+      }
+
+      // Retain the actual vaccination totals for the beneficiaries/session calculation.
       item.beneficiaries += number(row, vaccinationColumns.pw) +
         number(row, vaccinationColumns.infants) +
         number(row, vaccinationColumns.children) +
         number(row, vaccinationColumns.adolescents);
+
       map.set(key, item);
     });
 
     return [...map.values()].map(item => ({
       ...item,
-      beneficiariesPerSession: item.held > 0 ? item.beneficiaries / item.held : 0
+      beneficiariesPerSession: item.held > 0 ? item.beneficiaries / item.held : 0,
+      zeroSiteTotal: item.pw + item.infants + item.children + item.adolescents
     })).sort((a, b) => b.beneficiariesPerSession - a.beneficiariesPerSession);
   }, [filtered]);
 
@@ -318,9 +328,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   beneficiariesPerSession: Number(item.beneficiariesPerSession.toFixed(1))
                 }))}
                 layout="vertical"
-                barSize={16}
-                barGap={2}
-                barCategoryGap="8%"
+                barCategoryGap="22%"
                 margin={{ top: 12, right: 42, left: 18, bottom: 12 }}
               >
                 <XAxis
@@ -407,6 +415,74 @@ export default function UwinDailySessionDashboard({ user }: Props) {
             </ResponsiveContainer>
           </div>
         </section>
+
+        <section className="uwin-panel uwin-wide">
+          <h2>Facility-wise Zero Vaccination Analysis</h2>
+          <p className="muted">
+            Number of Session Sites with zero vaccination in each category · stacked by facility
+          </p>
+          <div
+            className="uwin-chart"
+            style={{ height: `${Math.max(360, facilitySummary.length * 46)}px` }}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={[...facilitySummary]
+                  .sort((a, b) => b.zeroSiteTotal - a.zeroSiteTotal)
+                  .map(item => ({
+                    facility: item.facility,
+                    pwZero: item.pw,
+                    infantsZero: item.infants,
+                    childrenZero: item.children,
+                    adolescentsZero: item.adolescents
+                  }))}
+                layout="vertical"
+                barSize={16}
+                barGap={2}
+                barCategoryGap="8%"
+                margin={{ top: 12, right: 38, left: 18, bottom: 12 }}
+              >
+                <XAxis
+                  type="number"
+                  allowDecimals={false}
+                  axisLine={{ stroke: '#ffffff' }}
+                  tickLine={{ stroke: '#ffffff' }}
+                  tick={{ fill: '#64748b' }}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="facility"
+                  interval={0}
+                  axisLine={{ stroke: '#ffffff' }}
+                  tickLine={{ stroke: '#ffffff' }}
+                  tick={{ fill: '#64748b', fontSize: 12 }}
+                  width={195}
+                  tickMargin={8}
+                />
+                <Tooltip
+                  formatter={(value: number, name: string) => [fmt(Number(value)), name]}
+                />
+                <Legend />
+                <Bar dataKey="pwZero" name="PW Zero Sites" stackId="zeroSites" fill="#0f766e">
+                  <LabelList dataKey="pwZero" position="center" fontSize={10} fill="#ffffff"
+                    formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))} />
+                </Bar>
+                <Bar dataKey="infantsZero" name="Infants Zero Sites" stackId="zeroSites" fill="#2563eb">
+                  <LabelList dataKey="infantsZero" position="center" fontSize={10} fill="#ffffff"
+                    formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))} />
+                </Bar>
+                <Bar dataKey="childrenZero" name="Children Zero Sites" stackId="zeroSites" fill="#d97706">
+                  <LabelList dataKey="childrenZero" position="center" fontSize={10} fill="#ffffff"
+                    formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))} />
+                </Bar>
+                <Bar dataKey="adolescentsZero" name="Adolescents Zero Sites" stackId="zeroSites" fill="#9333ea">
+                  <LabelList dataKey="adolescentsZero" position="center" fontSize={10} fill="#ffffff"
+                    formatter={(value: number) => Number(value) === 0 ? '' : fmt(Number(value))} />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
       </div>
 
       <section className="uwin-panel uwin-table-panel">
@@ -417,8 +493,9 @@ export default function UwinDailySessionDashboard({ user }: Props) {
             <thead>
               <tr>
                 <th>Health Facility</th><th>Planned</th>
-                <th>Held</th><th>Held %</th><th>Total Beneficiary / Session</th><th>PW</th><th>Infants</th>
-                <th>Children</th><th>Adolescents</th>
+                <th>Held</th><th>Total Beneficiary / Session</th>
+                <th>PW Zero Sites</th><th>Infants Zero Sites</th>
+                <th>Children Zero Sites</th><th>Adolescents Zero Sites</th>
               </tr>
             </thead>
             <tbody>
@@ -426,14 +503,13 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                 <tr key={`${r.facility}-${i}`}>
                   <td>{r.facility}</td>
                   <td>{fmt(r.planned)}</td><td>{fmt(r.held)}</td>
-                  <td>{pct(r.held, r.planned)}</td>
                   <td>{r.beneficiariesPerSession.toFixed(1)}</td>
                   <td>{fmt(r.pw)}</td><td>{fmt(r.infants)}</td><td>{fmt(r.children)}</td>
                   <td>{fmt(r.adolescents)}</td>
                 </tr>
               ))}
               {!facilitySummary.length && (
-                <tr><td colSpan={10}>No records match the selected filters.</td></tr>
+                <tr><td colSpan={8}>No records match the selected filters.</td></tr>
               )}
             </tbody>
           </table>
