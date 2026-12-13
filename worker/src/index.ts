@@ -72,7 +72,7 @@ function cors(req: Request, env: Env) {
       origin === allowed ? origin : allowed,
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Allow-Headers":
-      "Content-Type,X-Bootstrap-Secret",
+      "Content-Type,X-Bootstrap-Secret,X-Data-Import-Secret,X-Dataset-Key,X-Filename,X-Import-Mode",
     "Access-Control-Allow-Methods":
       "GET,POST,PATCH,OPTIONS",
     "Vary": "Origin"
