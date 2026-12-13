@@ -1,4 +1,4 @@
-
+import { handleDataManagement } from "./dataManagement";
 export interface Env {
   DB: D1Database;
   APP_ORIGIN?: string;
@@ -341,6 +341,18 @@ export default {
           error: "Unauthenticated"
         }, 401, headers);
       }
+      // Data Management API
+         const dataResponse = await handleDataManagement(
+               req,
+               env,
+               actor,
+               pathname,
+               headers
+               );
+
+         if (dataResponse) {
+         return dataResponse;
+         }
 
       // ==================================================
       // GET USERS
