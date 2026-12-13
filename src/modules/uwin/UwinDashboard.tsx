@@ -160,6 +160,25 @@ export function UwinDashboard({ user }: { user: User }) {
     XLSX.writeFile(book, 'UWIN_Ayodhya_Report.xlsx');
   }
 
+  if (uwinView === 'daily') {
+  return (
+    <div className="uwin-dashboard">
+      <div className="uwin-view-tabs">
+        <button
+          className="uwin-view-tab"
+          onClick={() => setUwinView('coverage')}
+        >
+          Monthly Coverage
+        </button>
+        <button className="uwin-view-tab active">
+          Daily Session Monitoring
+        </button>
+      </div>
+      <UwinDailySessionDashboard user={user} />
+    </div>
+  );
+}
+
   if (loading) return <div className="uwin-state">Loading UWIN_Ayodhya data…</div>;
   if (error) return <section className="uwin-state uwin-error"><h2>Unable to load UWIN dashboard</h2><p>{error}</p><button className="secondary-button" onClick={() => void loadData()}><RefreshCw size={16}/> Retry</button></section>;
 
