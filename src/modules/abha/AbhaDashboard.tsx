@@ -82,6 +82,9 @@ export function AbhaDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [ekUnit, setEkUnit] = useState("All Units");
+  const [ekSubCentre, setEkSubCentre] = useState("All SC/Wards");
+  const [ekVillage, setEkVillage] = useState("All Villages");
+  const [ekAsha, setEkAsha] = useState("All ASHAs");
   const [uwinUnit, setUwinUnit] = useState("All Units");
   const [month, setMonth] = useState("All Months");
   const [activeTab, setActiveTab] = useState<"overview" | "ekavach" | "uwin">("overview");
@@ -161,7 +164,27 @@ export function AbhaDashboard() {
   const ekUnits = useMemo(() => [...new Set(ekRows.map(r => r.unit))].sort(), [ekRows]);
   const uwinUnits = useMemo(() => [...new Set(uwinRows.map(r => r.unit))].sort(), [uwinRows]);
   const months = useMemo(() => [...new Set(uwinRows.map(r => r.month))], [uwinRows]);
-  const filteredEk = useMemo(() => ekRows.filter(r => ekUnit === "All Units" || r.unit === ekUnit), [ekRows, ekUnit]);
+  const ekSubCentres = useMemo(() => [...new Set(ekRows.filter(r =>
+    ekUnit === "All Units" || r.unit === ekUnit
+  ).map(r => r.subCentre))].sort(), [ekRows, ekUnit]);
+
+  const ekVillages = useMemo(() => [...new Set(ekRows.filter(r =>
+    (ekUnit === "All Units" || r.unit === ekUnit) &&
+    (ekSubCentre === "All SC/Wards" || r.subCentre === ekSubCentre)
+  ).map(r => r.village))].sort(), [ekRows, ekUnit, ekSubCentre]);
+
+  const ekAshas = useMemo(() => [...new Set(ekRows.filter(r =>
+    (ekUnit === "All Units" || r.unit === ekUnit) &&
+    (ekSubCentre === "All SC/Wards" || r.subCentre === ekSubCentre) &&
+    (ekVillage === "All Villages" || r.village === ekVillage)
+  ).map(r => r.ashaName))].sort(), [ekRows, ekUnit, ekSubCentre, ekVillage]);
+
+  const filteredEk = useMemo(() => ekRows.filter(r =>
+    (ekUnit === "All Units" || r.unit === ekUnit) &&
+    (ekSubCentre === "All SC/Wards" || r.subCentre === ekSubCentre) &&
+    (ekVillage === "All Villages" || r.village === ekVillage) &&
+    (ekAsha === "All ASHAs" || r.ashaName === ekAsha)
+  ), [ekRows, ekUnit, ekSubCentre, ekVillage, ekAsha]);
   const filteredUwin = useMemo(() => uwinRows.filter(r =>
     (uwinUnit === "All Units" || r.unit === uwinUnit) &&
     (month === "All Months" || r.month === month)
@@ -250,8 +273,12 @@ export function AbhaDashboard() {
     {!loading && !error && activeTab !== "uwin" && <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-bold text-slate-900">eKavach ABHA indicators</h2>
-        <div className="flex items-center gap-2"><Filter size={15} className="text-slate-500"/>
-          <select value={ekUnit} onChange={e=>setEkUnit(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option>All Units</option>{ekUnits.map(u=><option key={u}>{u}</option>)}</select>
+        <div className="flex flex-wrap items-center gap-2"><Filter size={15} className="text-slate-500"/>
+          <select value={ekUnit} onChange={e=>{setEkUnit(e.target.value);setEkSubCentre("All SC/Wards");setEkVillage("All Villages");setEkAsha("All ASHAs");}} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option>All Units</option>{ekUnits.map(u=><option key={u}>{u}</option>)}</select>
+          <select value={ekSubCentre} onChange={e=>{setEkSubCentre(e.target.value);setEkVillage("All Villages");setEkAsha("All ASHAs");}} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option>All SC/Wards</option>{ekSubCentres.map(v=><option key={v}>{v}</option>)}</select>
+          <select value={ekVillage} onChange={e=>{setEkVillage(e.target.value);setEkAsha("All ASHAs");}} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option>All Villages</option>{ekVillages.map(v=><option key={v}>{v}</option>)}</select>
+          <select value={ekAsha} onChange={e=>setEkAsha(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option>All ASHAs</option>{ekAshas.map(v=><option key={v}>{v}</option>)}</select>
+          <button onClick={()=>{setEkUnit("All Units");setEkSubCentre("All SC/Wards");setEkVillage("All Villages");setEkAsha("All ASHAs");}} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">Clear Filters</button>
           <button onClick={()=>exportCsv("ekavach")} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"><Download size={15}/> Excel/CSV</button>
         </div>
       </div>
