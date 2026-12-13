@@ -22,9 +22,9 @@ const dateText = (v: string) => { const d = parseDate(v); return d ? d.toLocaleD
 function Kpi({ title, value, detail, icon: Icon }: { title: string; value: string; detail: string; icon: any }) {
   return <div className="dvdms-kpi"><div><span>{title}</span><Icon size={19}/></div><strong>{value}</strong><small>{detail}</small></div>;
 }
-function DataTable({ headers, rows, rowStyle }: { headers: string[]; rows: Row[]; rowStyle?: (r: Row) => React.CSSProperties }) {
+function DataTable({ headers, rows, rowStyle }: { headers: string[]; rows: Row[]; rowStyle?: (r: Row, h: string) => React.CSSProperties }) {
   return <div className="dvdms-table-wrap"><table className="dvdms-table"><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>
-    {rows.map((r,i)=><tr key={i}>{headers.map(h=><td key={h} style={rowStyle?.(r)}>{String(r[h] ?? "—")}</td>)}</tr>)}
+    {rows.map((r,i)=><tr key={i}>{headers.map(h=><td key={h} style={rowStyle?.(r, h)}>{String(r[h] ?? "—")}</td>)}</tr>)}
     {!rows.length && <tr><td colSpan={headers.length}>No records match the selected filters.</td></tr>}
   </tbody></table></div>;
 }
