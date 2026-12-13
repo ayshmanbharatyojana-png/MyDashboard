@@ -74,7 +74,7 @@ function cors(req: Request, env: Env) {
     "Access-Control-Allow-Headers":
       "Content-Type,X-Bootstrap-Secret,X-Data-Import-Secret,X-Dataset-Key,X-Filename,X-Import-Mode",
     "Access-Control-Allow-Methods":
-      "GET,POST,PATCH,OPTIONS",
+      "GET,POST,PATCH,DELETE,OPTIONS",
     "Vary": "Origin"
   };
 }
