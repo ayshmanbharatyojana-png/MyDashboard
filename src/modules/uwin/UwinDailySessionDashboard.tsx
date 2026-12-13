@@ -309,22 +309,13 @@ export default function UwinDailySessionDashboard({ user }: Props) {
             Session Held + Session Not Held, with Total Beneficiaries per Session shown separately
           </p>
           <div
-  style={{
-    width: '100%',
-    overflowX: 'auto',
-    overflowY: 'hidden',
-    WebkitOverflowScrolling: 'touch'
-  }}
->
-  <div
-    className="uwin-chart"
-    style={{
-      width: '100%',
-      minWidth: '820px',
-      height: `${Math.max(360, facilitySummary.length * 46)}px`
-    }}
-  >
-    <ResponsiveContainer width="100%" height="100%">
+            className="uwin-chart"
+            style={{
+              width: '100%',
+              height: `${Math.max(360, facilitySummary.length * 44)}px`
+            }}
+          >
+            <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={facilitySummary.map(item => ({
                   facility: item.facility,
@@ -333,10 +324,10 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   beneficiariesPerSession: Number(item.beneficiariesPerSession.toFixed(1))
                 }))}
                 layout="vertical"
-                barSize={16}
+                barSize={12}
                 barGap={2}
                 barCategoryGap="8%"
-                margin={{ top: 12, right: 42, left: 18, bottom: 12 }}
+                margin={{ top: 8, right: 28, left: 4, bottom: 8 }}
               >
                 <XAxis
                       type="number"
@@ -354,9 +345,9 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                       tickLine={{ stroke: '#ffffff' }}
                       tick={{
                          fill: '#64748b',
-                         fontSize: 12
+                         fontSize: 10
                       }}
-                      width={195}
+                      width={140}
                       tickMargin={8}
                 />
 
@@ -369,7 +360,7 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                     name
                   ]}
                 />
-                <Legend />
+                <Legend wrapperStyle={{ fontSize: 11, width: "100%" }} />
                 <Bar
                   dataKey="held"
                   name="Session Held"
@@ -421,7 +412,6 @@ export default function UwinDailySessionDashboard({ user }: Props) {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          </div>
         </section>
 
         <section className="uwin-panel uwin-wide">
@@ -431,22 +421,13 @@ export default function UwinDailySessionDashboard({ user }: Props) {
           </p>
 
           <div
-  style={{
-    width: '100%',
-    overflowX: 'auto',
-    overflowY: 'hidden',
-    WebkitOverflowScrolling: 'touch'
-  }}
->
-  <div
-    className="uwin-chart"
-    style={{
-      width: '100%',
-      minWidth: '820px',
-      height: `${Math.max(360, facilitySummary.length * 46)}px`
-    }}
-  >
-    <ResponsiveContainer width="100%" height="100%">
+            className="uwin-chart"
+            style={{
+              width: '100%',
+              height: `${Math.max(360, facilitySummary.length * 44)}px`
+            }}
+          >
+            <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={[...facilitySummary]
                   .sort((a, b) => b.zeroSiteTotal - a.zeroSiteTotal)
@@ -458,10 +439,10 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                     adolescentsZero: item.adolescents
                   }))}
                 layout="vertical"
-                barSize={16}
+                barSize={12}
                 barGap={2}
                 barCategoryGap="8%"
-                margin={{ top: 12, right: 38, left: 18, bottom: 12 }}
+                margin={{ top: 8, right: 28, left: 4, bottom: 8 }}
               >
                 <XAxis
                   type="number"
@@ -476,14 +457,14 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                   interval={0}
                   axisLine={{ stroke: '#ffffff' }}
                   tickLine={{ stroke: '#ffffff' }}
-                  tick={{ fill: '#64748b', fontSize: 12 }}
-                  width={195}
+                  tick={{ fill: '#64748b', fontSize: 10 }}
+                  width={140}
                   tickMargin={8}
                 />
                 <Tooltip
                   formatter={(value: number, name: string) => [fmt(Number(value)), name]}
                 />
-                <Legend />
+                <Legend wrapperStyle={{ fontSize: 11, width: "100%" }} />
                 <Bar 
                   dataKey="pwZero" 
                   name="PW Zero Sites" 
@@ -542,7 +523,6 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-          </div>
           </div>
         </section>
       </div>
