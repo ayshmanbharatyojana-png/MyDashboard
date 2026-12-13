@@ -319,7 +319,6 @@ export default function UwinDailySessionDashboard({ user }: Props) {
                 layout="vertical"
                 margin={{ top: 12, right: 28, left: 18, bottom: 12 }}
               >
-                <CartesianGrid strokeDasharray="3 3" />
                 <XAxis
                       type="number"
                       axisLine={{ stroke: '#ffffff' }}
