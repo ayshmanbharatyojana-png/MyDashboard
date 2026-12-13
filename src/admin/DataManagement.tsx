@@ -4,7 +4,7 @@ import * as XLSX from 'xlsx';
 import { API } from '../auth/AuthProvider';
 import {
   Upload, Database, History, RefreshCw,
-  FileSpreadsheet, CheckCircle, AlertCircle
+  FileSpreadsheet, CheckCircle, AlertCircle, Pencil
 } from 'lucide-react';
 
 type ImportMode = 'replace' | 'append';
