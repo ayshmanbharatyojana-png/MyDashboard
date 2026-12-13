@@ -4,7 +4,7 @@ import * as XLSX from 'xlsx';
 import { API } from '../auth/AuthProvider';
 import {
   Upload, Database, History, RefreshCw,
-  FileSpreadsheet, CheckCircle, AlertCircle, Pencil
+  FileSpreadsheet, CheckCircle, AlertCircle, Pencil, Trash2
 } from 'lucide-react';
 
 type ImportMode = 'replace' | 'append';
@@ -286,6 +286,44 @@ export function DataManagement() {
     }
   }
 
+
+  async function deleteDataset(datasetKey: string) {
+    const confirmed = window.confirm(
+      `Permanently delete "${datasetKey}"? This will remove its active records, previous versions and import history. This action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    setLoading(true);
+    setError('');
+    setMessage('');
+
+    try {
+      const result = await fetch(
+        `${API}/api/data/datasets/${encodeURIComponent(datasetKey)}`,
+        {
+          method: 'DELETE',
+          credentials: 'include'
+        }
+      );
+
+      const data = await result.json();
+
+      if (!result.ok) {
+        throw new Error(data.error || 'Dataset deletion failed.');
+      }
+
+      setMessage(
+        `Dataset "${datasetKey}" and its version history were deleted successfully.`
+      );
+      await loadData();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Dataset deletion failed.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="data-management">
       <div className="heading">
@@ -487,6 +525,22 @@ export function DataManagement() {
                       >
                         <Pencil size={15} />
                         Rename
+                      </button>
+                    )}
+                    {renamingKey !== item.dataset_key && (
+                      <button
+                        className="secondary-button"
+                        onClick={() => void deleteDataset(item.dataset_key)}
+                        disabled={loading || Boolean(renamingKey)}
+                        title="Delete dataset and all its versions"
+                        style={{
+                          marginLeft: 8,
+                          color: '#b42318',
+                          borderColor: '#f0b8b5'
+                        }}
+                      >
+                        <Trash2 size={15} />
+                        Delete
                       </button>
                     )}
                   </td>
