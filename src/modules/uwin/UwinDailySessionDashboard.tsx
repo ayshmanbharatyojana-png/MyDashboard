@@ -137,34 +137,6 @@ export default function UwinDailySessionDashboard({ user }: Props) {
   const children = total(filtered, vaccinationColumns.children);
   const adolescents = total(filtered, vaccinationColumns.adolescents);
 
-  const unitSummary = useMemo(() => {
-    const map = new Map<
-      string,
-      { unit: string; planned: number; held: number; notHeld: number }
-    >();
-
-    filtered.forEach(row => {
-      const name = unitName(row);
-      const item = map.get(name) || {
-        unit: name,
-        planned: 0,
-        held: 0,
-        notHeld: 0
-      };
-
-      item.planned += number(row, 'Session Planned');
-      item.held += number(row, 'Session Held');
-      map.set(name, item);
-    });
-
-    return [...map.values()]
-      .map(item => ({
-        ...item,
-        notHeld: Math.max(0, item.planned - item.held)
-      }))
-      .sort((a, b) => b.planned - a.planned);
-  }, [filtered]);
-
   const facilitySummary = useMemo(() => {
     const map = new Map<string, {
       unit: string; facility: string; planned: number; held: number;
@@ -328,25 +300,37 @@ export default function UwinDailySessionDashboard({ user }: Props) {
       </div>
 
       <div className="uwin-chart-grid">
-        <section className="uwin-panel">
-          <h2>Unit-wise session performance</h2>
-          <p className="muted">Session Held + Session Not Held · unit from LGD Block Name</p>
-          <div className="uwin-chart">
+        <section className="uwin-panel uwin-wide">
+          <h2>Health Facility-wise session performance</h2>
+          <p className="muted">
+            Session Held + Session Not Held · facilities ranked by total planned sessions
+          </p>
+          <div
+            className="uwin-chart"
+            style={{ height: `${Math.max(360, facilitySummary.length * 34)}px` }}
+          >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
-                data={unitSummary}
-                margin={{ top: 20, right: 12, left: 8, bottom: 35 }}
+                data={facilitySummary.map(item => ({
+                  facility: item.facility,
+                  held: item.held,
+                  notHeld: Math.max(0, item.planned - item.held)
+                }))}
+                layout="vertical"
+                margin={{ top: 12, right: 28, left: 18, bottom: 12 }}
               >
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis
-                  dataKey="unit"
+                <XAxis type="number" allowDecimals={false} />
+                <YAxis
+                  type="category"
+                  dataKey="facility"
+                  width={155}
+                  tick={{ fontSize: 11 }}
                   interval={0}
-                  angle={-25}
-                  textAnchor="end"
-                  height={65}
                 />
-                <YAxis allowDecimals={false} />
-                <Tooltip formatter={(v: number) => fmt(v)} />
+                <Tooltip
+                  formatter={(value: number, name: string) => [fmt(value), name]}
+                />
                 <Legend />
                 <Bar
                   dataKey="held"
@@ -378,8 +362,6 @@ export default function UwinDailySessionDashboard({ user }: Props) {
             </ResponsiveContainer>
           </div>
         </section>
-
-        
       </div>
 
       <section className="uwin-panel uwin-table-panel">
