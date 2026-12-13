@@ -9,4 +9,4 @@ database_id = "e1bb3121-6134-4914-b730-e708f27ead9f"
 migrations_dir = "../database/migrations"
 
 [vars]
-APP_ORIGIN = "http://localhost:5173"
+APP_ORIGIN = "https://mydashboard-8io.pages.dev"
