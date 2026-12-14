@@ -914,7 +914,7 @@ export async function handleDataManagement(
       FROM data_rows
       WHERE version_id = ?
       ORDER BY row_index
-      LIMIT 10000
+      LIMIT 50000
     `)
       .bind(version.id)
       .all();
