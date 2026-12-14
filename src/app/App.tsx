@@ -10,6 +10,7 @@ import {UwinDashboard} from '../modules/uwin/UwinDashboard';
 import {DvdmsDashboard} from '../modules/dvdms/DvdmsDashboard';
 import '../modules/uwin/uwin-dashboard.css';
 import {AbhaDashboard} from '../modules/abha/AbhaDashboard';
+import {NcdDashboard} from '../modules/ncd/NcdDashboard';
 
 const icons:Record<string,any>={UWIN:Baby,'HMIS vs MaNTrA':ChartNoAxesCombined,'Ayushman Bharat':HeartPulse,DVDMS:Package,ABHA:ShieldCheck,'Arogya Mela':Activity,'Maternal & Child Health':BriefcaseMedical,Immunization:ClipboardList,'User Management':Users,Reports:FileSpreadsheet};
 
@@ -30,7 +31,22 @@ function Portal(){
       <button className={active==='Dashboard'?'nav active':'nav'} onClick={()=>go('Dashboard')}><LayoutDashboard/>Dashboard</button>
       {['Super Admin','District Admin'].includes(user.role) && <button className={active==='Data Management'?'nav active':'nav'} onClick={()=>go('Data Management')}><Database/>Data Management</button>}
       <p className="side-label">HEALTH PROGRAMMES</p>
-      <nav>{visibleModules.map(m=>{const Icon=icons[m.label]||ClipboardList;return <button key={m.label} className={active===m.label?'nav active':'nav'} onClick={()=>go(m.label)}><Icon/>{m.label}</button>;})}</nav>
+<nav>
+  {visibleModules.filter(m => m.label !== 'User Management' && m.label !== 'Reports').map(m => {
+    const Icon = icons[m.label] || ClipboardList;
+    return (
+      <button
+        key={m.label}
+        className={active === m.label ? 'nav active' : 'nav'}
+        onClick={() => go(m.label)}
+      >
+        <Icon />{m.label}
+      </button>
+    ); })} <p 
+    
+  className="side-label">NCD</p><button className={active === 'NCD Dashboard' ? 'nav active' : 'nav'} onClick={() => go('NCD Dashboard')} ><Activity />NCD Dashboard</button>{visibleModules.filter(m => m.label === 'User Management' || m.label === 'Reports').map(m => {
+    const Icon = icons[m.label] || ClipboardList;
+    return ( <button key={m.label} className={active === m.label ? 'nav active' : 'nav'} onClick={() => go(m.label)}><Icon />{m.label}</button>);})}</nav>
       <div className="user"><b>{user.username}</b><small>{user.role}{user.block?` · ${user.block}`:''}</small><button className="nav" onClick={()=>void logout()}><LogOut/>Sign out</button></div>
     </aside>
     {open&&<button className="backdrop" onClick={()=>setOpen(false)}/>}
