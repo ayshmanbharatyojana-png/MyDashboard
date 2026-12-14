@@ -45,7 +45,7 @@ export function DvdmsDashboard() {
     } catch(e) { setError(e instanceof Error?e.message:"Unable to load DVDMS data."); }
     finally { setLoading(false); }
   },[]);
-  useEffect(()=>{void load(); const id=window.setInterval(()=>{if(document.visibilityState==="visible") void load();},60000); const focus=()=>{if(document.visibilityState==="visible") void load();}; window.addEventListener("focus",focus); return()=>{window.clearInterval(id);window.removeEventListener("focus",focus);};},[load]);
+  useEffect(()=>{void load(); const id=window.setInterval(()=>{if(document.visibilityState==="visible") void load();},600000); const focus=()=>{if(document.visibilityState==="visible") void load();}; window.addEventListener("focus",focus); return()=>{window.clearInterval(id);window.removeEventListener("focus",focus);};},[load]);
 
   const allRows=[...budget,...edl,...indent];
   const locations=useMemo(()=>[...new Set(allRows.map(r=>str(r,"Location")).filter(Boolean))].sort(),[budget,edl,indent]);
