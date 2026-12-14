@@ -94,6 +94,405 @@ export async function handleDataManagement(
     }, 200, headers);
   }
 
+  
+  // START a large CSV import session.
+  if (
+    pathname === "/api/data/import/start" &&
+    req.method === "POST"
+  ) {
+    if (!canImport(actor.role)) {
+      return response({ error: "Not authorised" }, 403, headers);
+    }
+
+    let body: any;
+
+    try {
+      body = await req.json();
+    } catch {
+      return response({ error: "Invalid JSON" }, 400, headers);
+    }
+
+    const datasetKey = String(body.datasetKey || "").trim();
+    const filename = String(body.filename || "").trim();
+    const mode = String(body.mode || "replace");
+    const headersList = body.headers;
+    const expectedRows = Number(body.expectedRows);
+
+    if (!validDatasetKey(datasetKey)) {
+      return response({ error: "Invalid dataset key" }, 400, headers);
+    }
+
+    if (!filename || filename.length > 200) {
+      return response({ error: "Invalid filename" }, 400, headers);
+    }
+
+    if (!["replace", "append"].includes(mode)) {
+      return response({ error: "Invalid import mode" }, 400, headers);
+    }
+
+    if (
+      !Number.isInteger(expectedRows) ||
+      expectedRows < 1 ||
+      expectedRows > MAX_IMPORT_ROWS
+    ) {
+      return response({
+        error: `Import must contain 1-${MAX_IMPORT_ROWS} rows`
+      }, 400, headers);
+    }
+
+    if (
+      !Array.isArray(headersList) ||
+      headersList.length === 0 ||
+      headersList.length > 200 ||
+      !headersList.every(
+        (h: unknown) =>
+          typeof h === "string" &&
+          h.trim().length > 0 &&
+          h.length <= 200
+      ) ||
+      new Set(headersList).size !== headersList.length
+    ) {
+      return response({ error: "Invalid column headers" }, 400, headers);
+    }
+
+    const previous = await env.DB.prepare(`
+      SELECT id, headers_json
+      FROM data_versions
+      WHERE dataset_key = ? AND is_current = 1
+      LIMIT 1
+    `).bind(datasetKey).first<any>();
+
+    if (
+      mode === "append" &&
+      previous &&
+      previous.headers_json !== JSON.stringify(headersList)
+    ) {
+      return response({
+        error: "Append requires exactly the same column headers"
+      }, 400, headers);
+    }
+
+    const importId = crypto.randomUUID();
+
+    try {
+      await env.DB.prepare(`
+        INSERT INTO data_import_sessions (
+          id, dataset_key, source, filename, import_mode,
+          headers_json, expected_rows, uploaded_rows,
+          created_by, created_by_username, status, expires_at
+        )
+        VALUES (?, ?, 'dashboard', ?, ?, ?, ?, 0, ?, ?, 'uploading',
+                datetime('now', '+6 hours'))
+      `).bind(
+        importId,
+        datasetKey,
+        filename,
+        mode,
+        JSON.stringify(headersList),
+        expectedRows,
+        String(actor.id),
+        actor.username
+      ).run();
+
+      return response({
+        ok: true,
+        importId,
+        chunkSize: MAX_CHUNK_ROWS,
+        expectedRows
+      }, 201, headers);
+
+    } catch (error) {
+      console.error("Import session creation failed:", error);
+      return response({ error: "Could not start import" }, 500, headers);
+    }
+  }
+
+  // UPLOAD one batch of rows.
+  const chunkMatch = pathname.match(
+    /^\/api\/data\/import\/([a-f0-9-]+)\/chunk$/
+  );
+
+  if (chunkMatch && req.method === "POST") {
+    if (!canImport(actor.role)) {
+      return response({ error: "Not authorised" }, 403, headers);
+    }
+
+    const importId = chunkMatch[1];
+    let body: any;
+
+    try {
+      body = await req.json();
+    } catch {
+      return response({ error: "Invalid JSON" }, 400, headers);
+    }
+
+    const startIndex = Number(body.startIndex);
+    const rows = body.rows;
+
+    if (
+      !Number.isInteger(startIndex) ||
+      startIndex < 0 ||
+      !Array.isArray(rows) ||
+      rows.length < 1 ||
+      rows.length > MAX_CHUNK_ROWS
+    ) {
+      return response({ error: "Invalid import batch" }, 400, headers);
+    }
+
+    const session = await env.DB.prepare(`
+      SELECT *
+      FROM data_import_sessions
+      WHERE id = ?
+        AND created_by = ?
+        AND status = 'uploading'
+        AND expires_at > datetime('now')
+      LIMIT 1
+    `).bind(importId, String(actor.id)).first<any>();
+
+    if (!session) {
+      return response({
+        error: "Import session not found or expired"
+      }, 404, headers);
+    }
+
+    if (startIndex !== Number(session.uploaded_rows)) {
+      return response({
+        error: "Batch position does not match. Refresh the import session."
+      }, 409, headers);
+    }
+
+    if (startIndex + rows.length > Number(session.expected_rows)) {
+      return response({
+        error: "Batch exceeds the expected row count"
+      }, 400, headers);
+    }
+
+    const headersList = JSON.parse(session.headers_json);
+
+    for (const row of rows) {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        Array.isArray(row) ||
+        !headersList.every(
+          (h: string) => Object.prototype.hasOwnProperty.call(row, h)
+        )
+      ) {
+        return response({
+          error: "A row does not match the selected headers"
+        }, 400, headers);
+      }
+    }
+
+    try {
+      const statements = rows.map(
+        (row: Record<string, unknown>, index: number) =>
+          env.DB.prepare(`
+            INSERT INTO data_import_staging_rows (
+              import_id, row_index, row_json
+            )
+            VALUES (?, ?, ?)
+          `).bind(
+            importId,
+            startIndex + index + 1,
+            JSON.stringify(row)
+          )
+      );
+
+      statements.push(
+        env.DB.prepare(`
+          UPDATE data_import_sessions
+          SET uploaded_rows = uploaded_rows + ?
+          WHERE id = ?
+            AND uploaded_rows = ?
+            AND status = 'uploading'
+        `).bind(rows.length, importId, startIndex)
+      );
+
+      await env.DB.batch(statements);
+
+      return response({
+        ok: true,
+        uploadedRows: startIndex + rows.length,
+        expectedRows: Number(session.expected_rows)
+      }, 200, headers);
+
+    } catch (error) {
+      console.error("Import batch failed:", error);
+      return response({
+        error: "Batch upload failed. Existing data is unchanged."
+      }, 500, headers);
+    }
+  }
+
+  // COMPLETE the import and activate the new version.
+  const completeMatch = pathname.match(
+    /^\/api\/data\/import\/([a-f0-9-]+)\/complete$/
+  );
+
+  if (completeMatch && req.method === "POST") {
+    if (!canImport(actor.role)) {
+      return response({ error: "Not authorised" }, 403, headers);
+    }
+
+    const importId = completeMatch[1];
+
+    const session = await env.DB.prepare(`
+      SELECT *
+      FROM data_import_sessions
+      WHERE id = ?
+        AND created_by = ?
+        AND status = 'uploading'
+        AND expires_at > datetime('now')
+      LIMIT 1
+    `).bind(importId, String(actor.id)).first<any>();
+
+    if (!session) {
+      return response({
+        error: "Import session not found or expired"
+      }, 404, headers);
+    }
+
+    const expectedRows = Number(session.expected_rows);
+    const uploadedRows = Number(session.uploaded_rows);
+
+    if (uploadedRows !== expectedRows) {
+      return response({
+        error: `Upload incomplete: ${uploadedRows} of ${expectedRows} rows received`
+      }, 400, headers);
+    }
+
+    const datasetKey = session.dataset_key;
+    const mode = session.import_mode;
+    const headersList = JSON.parse(session.headers_json);
+
+    const previous = await env.DB.prepare(`
+      SELECT id, headers_json, row_count
+      FROM data_versions
+      WHERE dataset_key = ? AND is_current = 1
+      LIMIT 1
+    `).bind(datasetKey).first<any>();
+
+    if (
+      mode === "append" &&
+      previous &&
+      previous.headers_json !== session.headers_json
+    ) {
+      return response({
+        error: "Current dataset headers changed. Start the import again."
+      }, 409, headers);
+    }
+
+    const versionId = crypto.randomUUID();
+    const previousCount =
+      mode === "append" ? Number(previous?.row_count || 0) : 0;
+
+    try {
+      const statements = [
+        env.DB.prepare(`
+          INSERT INTO data_versions (
+            id, dataset_key, source, filename, import_mode,
+            status, headers_json, row_count,
+            created_by, created_by_username, is_current
+          )
+          VALUES (?, ?, 'dashboard', ?, ?, 'complete', ?, ?, ?, ?, 0)
+        `).bind(
+          versionId,
+          datasetKey,
+          session.filename,
+          mode,
+          session.headers_json,
+          previousCount + expectedRows,
+          session.created_by,
+          session.created_by_username
+        )
+      ];
+
+      if (mode === "append" && previous) {
+        statements.push(
+          env.DB.prepare(`
+            INSERT INTO data_rows (version_id, row_index, row_json)
+            SELECT ?, row_index, row_json
+            FROM data_rows
+            WHERE version_id = ?
+          `).bind(versionId, previous.id)
+        );
+      }
+
+      statements.push(
+        env.DB.prepare(`
+          INSERT INTO data_rows (version_id, row_index, row_json)
+          SELECT ?, row_index + ?, row_json
+          FROM data_import_staging_rows
+          WHERE import_id = ?
+          ORDER BY row_index
+        `).bind(versionId, previousCount, importId)
+      );
+
+      statements.push(
+        env.DB.prepare(`
+          UPDATE data_versions
+          SET is_current = 0
+          WHERE dataset_key = ?
+        `).bind(datasetKey)
+      );
+
+      statements.push(
+        env.DB.prepare(`
+          UPDATE data_versions
+          SET is_current = 1
+          WHERE id = ?
+        `).bind(versionId)
+      );
+
+      statements.push(
+        env.DB.prepare(`
+          INSERT INTO audit_logs (user_id, username, action)
+          VALUES (?, ?, ?)
+        `).bind(
+          actor.id,
+          actor.username,
+          `Imported dataset ${datasetKey}: ${mode}, ${expectedRows} rows`
+        )
+      );
+
+      statements.push(
+        env.DB.prepare(`
+          UPDATE data_import_sessions
+          SET status = 'complete'
+          WHERE id = ?
+        `).bind(importId)
+      );
+
+      statements.push(
+        env.DB.prepare(`
+          DELETE FROM data_import_staging_rows
+          WHERE import_id = ?
+        `).bind(importId)
+      );
+
+      // D1 batch executes these changes transactionally.
+      await env.DB.batch(statements);
+
+      return response({
+        ok: true,
+        message: "Data imported successfully",
+        versionId,
+        datasetKey,
+        mode,
+        importedRows: expectedRows,
+        totalRows: previousCount + expectedRows
+      }, 201, headers);
+
+    } catch (error) {
+      console.error("Import completion failed:", error);
+      return response({
+        error: "Import completion failed. The previous active dataset has been preserved."
+      }, 500, headers);
+    }
+  }
+
+
   // Import CSV/XLSX data after frontend parsing.
   if (
     pathname === "/api/data/import" &&
