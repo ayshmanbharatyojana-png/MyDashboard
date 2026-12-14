@@ -144,9 +144,9 @@ export function DataManagement() {
         throw new Error('No data rows found.');
       }
 
-      if (dataRows.length > 2000) {
-        throw new Error('Maximum 2,000 rows per import. Split the file into smaller parts.');
-      }
+      if (dataRows.length > 50000) {
+  throw new Error('Maximum 50,000 rows per import.');
+}
 
       setHeaders(columnNames);
       setRows(dataRows);
@@ -168,69 +168,138 @@ export function DataManagement() {
     }
   }
 
-  async function importData() {
-    if (!file || !headers.length || !rows.length || !datasetKey.trim()) {
-      setError('Select a file and enter a valid dataset name.');
-      return;
+  
+async function importData() {
+  if (!file || !headers.length || !rows.length || !datasetKey.trim()) {
+    setError('Select a file and enter a valid dataset name.');
+    return;
+  }
+
+  if (!/^[a-zA-Z0-9_-]{2,80}$/.test(datasetKey.trim())) {
+    setError('Dataset name must use 2-80 letters, numbers, underscores or hyphens.');
+    return;
+  }
+
+  if (rows.length > 50000) {
+    setError('Maximum 50,000 rows per import.');
+    return;
+  }
+
+  if (mode === 'replace') {
+    const confirmed = window.confirm(
+      `Create a new replacement version of ${datasetKey}? The previous version will remain in history.`
+    );
+
+    if (!confirmed) return;
+  }
+
+  setLoading(true);
+  setError('');
+  setMessage('');
+
+  try {
+    // STEP 1: Start the import session.
+    setMessage('Starting import...');
+
+    const startResponse = await fetch(`${API}/api/data/import/start`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        datasetKey: datasetKey.trim(),
+        filename: file.name,
+        mode,
+        headers,
+        expectedRows: rows.length
+      })
+    });
+
+    const startData = await startResponse.json();
+
+    if (!startResponse.ok) {
+      throw new Error(startData.error || 'Unable to start import.');
     }
 
-    if (!/^[a-zA-Z0-9_-]{2,80}$/.test(datasetKey.trim())) {
-      setError('Dataset name must use 2-80 letters, numbers, underscores or hyphens.');
-      return;
+    const importId = startData.importId;
+    const chunkSize = Number(startData.chunkSize || 200);
+
+    if (!importId || !Number.isInteger(chunkSize) || chunkSize < 1) {
+      throw new Error('Invalid import session response.');
     }
 
-    if (mode === 'replace') {
-      const confirmed = window.confirm(
-        `Create a new replacement version of ${datasetKey}? The previous version will remain in history.`
-      );
-
-      if (!confirmed) return;
-    }
-
-    setLoading(true);
-    setError('');
-    setMessage('');
-
-    try {
-      const result = await fetch(`${API}/api/data/import`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          datasetKey: datasetKey.trim(),
-          filename: file.name,
-          mode,
-          headers,
-          rows
-        })
-      });
-
-      const data = await result.json();
-
-      if (!result.ok) {
-        throw new Error(data.error || 'Import failed.');
-      }
+    // STEP 2: Upload records in batches.
+    for (let start = 0; start < rows.length; start += chunkSize) {
+      const chunk = rows.slice(start, start + chunkSize);
 
       setMessage(
-        `Import successful. ${data.importedRows} new rows saved. Total: ${data.totalRows}.`
+        `Uploading records: ${Math.min(start + chunk.length, rows.length)} of ${rows.length}...`
       );
 
-      setFile(null);
-      setHeaders([]);
-      setRows([]);
+      const chunkResponse = await fetch(
+        `${API}/api/data/import/${importId}/chunk`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            startIndex: start,
+            rows: chunk
+          })
+        }
+      );
 
-      const picker = document.getElementById('data-file') as HTMLInputElement | null;
-      if (picker) picker.value = '';
+      const chunkData = await chunkResponse.json();
 
-      await loadData();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Import failed.');
-    } finally {
-      setLoading(false);
+      if (!chunkResponse.ok) {
+        throw new Error(
+          chunkData.error || `Upload failed at row ${start + 1}.`
+        );
+      }
     }
+
+    // STEP 3: Complete and activate the new dataset.
+    setMessage('All records uploaded. Finalising dataset...');
+
+    const completeResponse = await fetch(
+      `${API}/api/data/import/${importId}/complete`,
+      {
+        method: 'POST',
+        credentials: 'include'
+      }
+    );
+
+    const completeData = await completeResponse.json();
+
+    if (!completeResponse.ok) {
+      throw new Error(
+        completeData.error || 'Unable to complete import.'
+      );
+    }
+
+    setMessage(
+      `Import successful! ${completeData.importedRows} new rows saved. Total: ${completeData.totalRows}.`
+    );
+
+    setFile(null);
+    setHeaders([]);
+    setRows([]);
+
+    const picker = document.getElementById('data-file') as HTMLInputElement | null;
+    if (picker) picker.value = '';
+
+    await loadData();
+
+  } catch (e) {
+    setError(e instanceof Error ? e.message : 'Import failed.');
+  } finally {
+    setLoading(false);
   }
+}
+
 
 
   async function renameDataset(oldKey: string) {
