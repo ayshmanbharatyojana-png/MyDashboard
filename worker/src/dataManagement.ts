@@ -31,6 +31,11 @@ const canImport = (role: string) =>
 const validDatasetKey = (value: string) =>
   /^[a-zA-Z0-9_-]{2,80}$/.test(value);
 
+// Large CSV import configuration
+const MAX_IMPORT_ROWS = 50000;
+const MAX_CHUNK_ROWS = 200;
+const IMPORT_SESSION_HOURS = 6;
+
 export async function handleDataManagement(
   req: Request,
   env: DataManagementEnv,
