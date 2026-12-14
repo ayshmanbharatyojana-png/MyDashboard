@@ -185,14 +185,6 @@ async function importData() {
     return;
   }
 
-  if (mode === 'replace') {
-    const confirmed = window.confirm(
-      `Create a new replacement version of ${datasetKey}? The previous version will remain in history.`
-    );
-
-    if (!confirmed) return;
-  }
-
   setLoading(true);
   setError('');
   setMessage('');
