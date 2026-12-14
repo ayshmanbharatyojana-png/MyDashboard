@@ -287,6 +287,7 @@ async function importData() {
     setFile(null);
     setHeaders([]);
     setRows([]);
+    setDatasetKey('');
 
     const picker = document.getElementById('data-file') as HTMLInputElement | null;
     if (picker) picker.value = '';
