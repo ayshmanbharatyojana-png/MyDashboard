@@ -58,6 +58,7 @@ function Portal(){
          active==='UWIN'?<UwinDashboard user={user}/>:
          active==='DVDMS'?<DvdmsDashboard/>:
          active==='ABHA'?<AbhaDashboard/>:
+         active==='NCD'?<NcdDashboard/> :
          <><div className="heading"><div><p className="eyebrow">PROGRAMME MODULE</p><h1>{active}</h1><p className="muted">{modules.find(m=>m.label===active)?.description}</p></div></div><section className="notice placeholder"><h2>{active} workspace</h2><p>This module is ready for its programme-specific data, KPIs, charts, filters and facility-wise reports. No live statistics are configured yet.</p></section></>}
       </section><footer>MyDashboard · Starter foundation</footer>
     </main>
