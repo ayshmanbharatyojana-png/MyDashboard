@@ -625,15 +625,16 @@ export default {
         error: "API route not found"
       }, 404, headers);
 
-    } catch (error) {
-      console.error(
-        "MyDashboard API request failed:",
-        error
-      );
+} catch (error) {
+  console.error("MyDashboard API request failed:", {
+    name: error instanceof Error ? error.name : "UnknownError",
+    message: error instanceof Error ? error.message : String(error),
+    stack: error instanceof Error ? error.stack : null
+  });
 
-      return json({
-        error: "Internal server error"
-      }, 500, headers);
-    }
+  return json({
+    error: "Internal server error"
+  }, 500, headers);
+}
   }
 };
